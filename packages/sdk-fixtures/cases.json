@@ -1,0 +1,744 @@
+{
+  "$comment": "Client behaviour cases run by BOTH packages/sdk-js and packages/sdk-python (sync and async) against a scripted transport. Response bodies come from docs/api-platform/API_V0_1_EXAMPLES.json by case id. Schema: README.md in this directory.",
+  "cases": [
+    {
+      "id": "submit_generates_key_sends_it_and_returns_it",
+      "covers": "direction 2026-10-27: SDK generates the key, reuses it, returns it",
+      "call": {
+        "op": "submit",
+        "model": "demo/image-v1",
+        "input": { "prompt": "A red chair on a white background", "size": "1024x1024" },
+        "max_charge_amount": "0.500000"
+      },
+      "responses": [{ "example": "job_current_price_accepted" }],
+      "expect": {
+        "requests": ["POST /v1/jobs"],
+        "same_idempotency_key": true,
+        "result_returns_sent_idempotency_key": true,
+        "request_body": {
+          "model": "demo/image-v1",
+          "input": { "prompt": "A red chair on a white background", "size": "1024x1024" },
+          "max_charge_amount": "0.500000"
+        },
+        "request_body_omits": ["quote_id", "client_reference_id", "pricing_mode", "capability_version"],
+        "result": { "job": { "object": "job", "status": "queued" } }
+      }
+    },
+    {
+      "id": "submit_sends_caller_key_and_optional_fields_verbatim",
+      "covers": "caller-supplied key; quote_id / client_reference_id pass through untouched",
+      "call": {
+        "op": "submit",
+        "model": "demo/image-v1",
+        "input": { "prompt": "A red chair on a white background", "size": "1024x1024" },
+        "idempotency_key": "example_purchase_image_001",
+        "quote_id": "quo_demo_image_1",
+        "client_reference_id": "checkout-banner-001"
+      },
+      "responses": [{ "example": "job_image_accepted" }],
+      "expect": {
+        "requests": ["POST /v1/jobs"],
+        "idempotency_key_equals": "example_purchase_image_001",
+        "result_returns_sent_idempotency_key": true,
+        "request_body": { "quote_id": "quo_demo_image_1", "client_reference_id": "checkout-banner-001" },
+        "request_body_omits": ["max_charge_amount", "pricing_mode"],
+        "result": { "job": { "id": "job_demo_image_1", "billing": { "pricing_mode": "quoted" } }, "replayed": false }
+      }
+    },
+    {
+      "id": "submit_reports_an_idempotent_replay",
+      "covers": "X-Idempotent-Replay: true surfaces as replayed; the original job comes back, nothing new is bought",
+      "call": {
+        "op": "submit",
+        "model": "demo/image-v1",
+        "input": { "prompt": "A red chair on a white background", "size": "1024x1024" },
+        "idempotency_key": "example_purchase_image_001",
+        "quote_id": "quo_demo_image_1",
+        "client_reference_id": "checkout-banner-001"
+      },
+      "responses": [{ "example": "submit_replay_after_quote_expiry" }],
+      "expect": {
+        "requests": ["POST /v1/jobs"],
+        "idempotency_key_equals": "example_purchase_image_001",
+        "result_returns_sent_idempotency_key": true,
+        "result": { "job": { "id": "job_demo_image_1", "status": "queued" }, "replayed": true }
+      }
+    },
+    {
+      "id": "submit_retries_retryable_5xx_and_network_with_same_key",
+      "covers": "same-key retry; replay returns the original job",
+      "call": {
+        "op": "submit",
+        "model": "demo/image-v1",
+        "input": { "prompt": "A red chair on a white background", "size": "1024x1024" },
+        "max_charge_amount": "0.500000"
+      },
+      "responses": [
+        { "example": "error_ledger_busy", "headers": { "Retry-After": "0" } },
+        { "network_error": true },
+        { "example": "job_image_accepted" }
+      ],
+      "expect": {
+        "requests": ["POST /v1/jobs", "POST /v1/jobs", "POST /v1/jobs"],
+        "same_idempotency_key": true,
+        "result_returns_sent_idempotency_key": true,
+        "result": { "job": { "id": "job_demo_image_1" } }
+      }
+    },
+    {
+      "id": "submit_queue_full_waits_retry_after_then_reuses_key",
+      "covers": "429 queue_full: same intent/key re-enters admission after Retry-After",
+      "call": {
+        "op": "submit",
+        "model": "demo/image-v1",
+        "input": { "prompt": "A red chair on a white background", "size": "1024x1024" },
+        "max_charge_amount": "0.500000"
+      },
+      "responses": [{ "example": "error_queue_full" }, { "example": "job_image_accepted" }],
+      "expect": {
+        "requests": ["POST /v1/jobs", "POST /v1/jobs"],
+        "same_idempotency_key": true,
+        "sleeps_ms_include": [15000],
+        "result": { "job": { "id": "job_demo_image_1" } }
+      }
+    },
+    {
+      "id": "submit_exhausted_retries_error_carries_key",
+      "covers": "unknown outcome: caller can recover with the same key",
+      "client": { "max_retries": 3 },
+      "call": {
+        "op": "submit",
+        "model": "demo/image-v1",
+        "input": { "prompt": "A red chair on a white background", "size": "1024x1024" },
+        "max_charge_amount": "0.500000"
+      },
+      "responses": [{ "example": "error_ledger_busy", "headers": { "Retry-After": "0" } }],
+      "repeat_last": true,
+      "expect": {
+        "requests": ["POST /v1/jobs", "POST /v1/jobs", "POST /v1/jobs", "POST /v1/jobs"],
+        "same_idempotency_key": true,
+        "error": {
+          "type": "ServerError",
+          "status": 503,
+          "code": "ledger_busy",
+          "retryable": true,
+          "request_id": "req_demo_error_ledger_busy",
+          "carries_idempotency_key": true
+        }
+      }
+    },
+    {
+      "id": "server_retryable_false_on_5xx_is_not_retried",
+      "covers": "the server's retryable flag decides, not the status code",
+      "call": {
+        "op": "submit",
+        "model": "demo/image-v1",
+        "input": { "prompt": "A red chair on a white background", "size": "1024x1024" },
+        "max_charge_amount": "0.500000"
+      },
+      "responses": [
+        {
+          "status": 500,
+          "body": {
+            "api_version": "v1",
+            "error": {
+              "code": "reconciliation_required",
+              "message": "Outcome under reconciliation.",
+              "retryable": false,
+              "details": []
+            },
+            "request_id": "req_case_reconciliation"
+          }
+        }
+      ],
+      "expect": {
+        "requests": ["POST /v1/jobs"],
+        "error": { "type": "ServerError", "status": 500, "code": "reconciliation_required", "retryable": false, "carries_idempotency_key": true }
+      }
+    },
+    {
+      "id": "submit_same_key_different_body_conflict_is_not_retried",
+      "covers": "same-key-different-body conflict",
+      "call": {
+        "op": "submit",
+        "model": "demo/image-v1",
+        "input": { "prompt": "A blue chair", "size": "1024x1024" },
+        "idempotency_key": "example_new_key_same_quote",
+        "quote_id": "quo_demo_image_1"
+      },
+      "responses": [{ "example": "error_idempotency_conflict" }],
+      "expect": {
+        "requests": ["POST /v1/jobs"],
+        "idempotency_key_equals": "example_new_key_same_quote",
+        "error": {
+          "type": "IdempotencyKeyConflictError",
+          "base_types": ["ConflictError", "APIStatusError"],
+          "status": 409,
+          "code": "idempotency_key_conflict",
+          "retryable": false,
+          "carries_idempotency_key": true
+        }
+      }
+    },
+    {
+      "id": "submit_insufficient_funds_is_not_retried",
+      "covers": "no retry on insufficient funds",
+      "call": {
+        "op": "submit",
+        "model": "demo/image-v1",
+        "input": { "prompt": "A red chair on a white background", "size": "1024x1024" },
+        "max_charge_amount": "0.500000"
+      },
+      "responses": [{ "example": "error_insufficient_funds" }],
+      "expect": {
+        "requests": ["POST /v1/jobs"],
+        "error": {
+          "type": "InsufficientFundsError",
+          "base_types": ["PaymentRequiredError", "APIStatusError"],
+          "status": 402,
+          "code": "insufficient_funds",
+          "retryable": false
+        }
+      }
+    },
+    {
+      "id": "submit_key_budget_exceeded_is_payment_required",
+      "covers": "other 402 codes keep their code and are not retried",
+      "call": {
+        "op": "submit",
+        "model": "demo/image-v1",
+        "input": { "prompt": "A red chair on a white background", "size": "1024x1024" },
+        "max_charge_amount": "0.500000"
+      },
+      "responses": [{ "example": "error_key_budget" }],
+      "expect": {
+        "requests": ["POST /v1/jobs"],
+        "error": { "type": "PaymentRequiredError", "status": 402, "code": "key_budget_exceeded" }
+      }
+    },
+    {
+      "id": "unauthorized_is_not_retried",
+      "covers": "no retry on auth",
+      "call": { "op": "get_account" },
+      "responses": [{ "example": "error_unauthorized" }],
+      "expect": {
+        "requests": ["GET /v1/account"],
+        "error": { "type": "AuthenticationError", "status": 401, "code": "unauthorized", "request_id": "req_demo_error_unauthorized" }
+      }
+    },
+    {
+      "id": "account_restricted_is_not_retried",
+      "covers": "no retry on auth/permission",
+      "call": {
+        "op": "submit",
+        "model": "demo/image-v1",
+        "input": { "prompt": "A red chair on a white background", "size": "1024x1024" },
+        "max_charge_amount": "0.500000"
+      },
+      "responses": [{ "example": "error_account_restricted" }],
+      "expect": {
+        "requests": ["POST /v1/jobs"],
+        "error": { "type": "PermissionDeniedError", "status": 403 }
+      }
+    },
+    {
+      "id": "invalid_input_is_not_retried",
+      "covers": "no retry on invalid input",
+      "call": { "op": "quote", "model": "demo/image-v1", "input": { "size": "1024x1024" } },
+      "responses": [{ "example": "error_invalid_input" }],
+      "expect": {
+        "requests": ["POST /v1/quotes"],
+        "error": { "type": "InvalidRequestError", "status": 400, "code": "invalid_input", "retryable": false }
+      }
+    },
+    {
+      "id": "missing_spend_authorization_is_the_servers_call",
+      "covers": "SDK does not require or default max_charge_amount; the server's 400 passes through",
+      "call": {
+        "op": "submit",
+        "model": "demo/image-v1",
+        "input": { "prompt": "A red chair on a white background", "size": "1024x1024" }
+      },
+      "responses": [
+        {
+          "status": 400,
+          "body": {
+            "api_version": "v1",
+            "error": {
+              "code": "spend_limit_required",
+              "message": "A finite spending ceiling is required.",
+              "retryable": false,
+              "details": [{ "field": "max_charge_amount", "reason": "missing" }]
+            },
+            "request_id": "req_case_spend_limit"
+          }
+        }
+      ],
+      "expect": {
+        "requests": ["POST /v1/jobs"],
+        "request_body_omits": ["max_charge_amount"],
+        "error": { "type": "InvalidRequestError", "status": 400, "code": "spend_limit_required" }
+      }
+    },
+    {
+      "id": "quote_expired_is_gone",
+      "covers": "410 typed, not retried",
+      "call": {
+        "op": "submit",
+        "model": "demo/image-v1",
+        "input": { "prompt": "A red chair on a white background", "size": "1024x1024" },
+        "quote_id": "quo_demo_image_1"
+      },
+      "responses": [{ "example": "error_quote_expired" }],
+      "expect": {
+        "requests": ["POST /v1/jobs"],
+        "error": { "type": "GoneError", "status": 410, "code": "quote_expired" }
+      }
+    },
+    {
+      "id": "unknown_status_and_code_pass_through_unretried",
+      "covers": "forward compatibility: no client-side re-mapping",
+      "call": { "op": "get_balance" },
+      "responses": [
+        {
+          "status": 418,
+          "body": {
+            "api_version": "v1",
+            "error": { "code": "some_future_code", "message": "Not known to this SDK.", "retryable": false, "details": [] },
+            "request_id": "req_case_future"
+          }
+        }
+      ],
+      "expect": {
+        "requests": ["GET /v1/balance"],
+        "error": { "type": "APIStatusError", "status": 418, "code": "some_future_code", "request_id": "req_case_future" }
+      }
+    },
+    {
+      "id": "non_json_502_falls_back_to_status_and_is_retried",
+      "covers": "a proxy page has no envelope: retry 502 by status, keep X-Request-Id",
+      "client": { "max_retries": 1 },
+      "call": { "op": "get_job", "job_id": "job_demo_image_1" },
+      "responses": [{ "status": 502, "headers": { "X-Request-Id": "req_case_proxy" }, "raw_body": "<html>Bad Gateway</html>" }],
+      "repeat_last": true,
+      "expect": {
+        "requests": ["GET /v1/jobs/job_demo_image_1", "GET /v1/jobs/job_demo_image_1"],
+        "no_idempotency_key": true,
+        "error": { "type": "ServerError", "status": 502, "request_id": "req_case_proxy" }
+      }
+    },
+    {
+      "id": "reads_retry_network_errors",
+      "covers": "reads can retry",
+      "call": { "op": "get_job", "job_id": "job_demo_image_1" },
+      "responses": [{ "network_error": true }, { "example": "job_running" }],
+      "expect": {
+        "requests": ["GET /v1/jobs/job_demo_image_1", "GET /v1/jobs/job_demo_image_1"],
+        "result": { "status": "running", "version": 2 }
+      }
+    },
+    {
+      "id": "get_job_passes_unknown_status_and_fields_through",
+      "covers": "forward compatibility: no client-side state re-mapping",
+      "call": { "op": "get_job", "job_id": "job_demo_image_1" },
+      "responses": [
+        { "example": "job_running", "patch": { "status": "some_future_status", "some_future_field": { "kept": true } } }
+      ],
+      "expect": {
+        "requests": ["GET /v1/jobs/job_demo_image_1"],
+        "result": { "status": "some_future_status", "some_future_field": { "kept": true } }
+      }
+    },
+    {
+      "id": "get_job_not_found",
+      "covers": "typed 404, same for absent or foreign",
+      "call": { "op": "get_job", "job_id": "job_demo_missing" },
+      "responses": [{ "example": "error_foreign_or_missing_job" }],
+      "expect": {
+        "requests": ["GET /v1/jobs/job_demo_missing"],
+        "error": { "type": "NotFoundError", "status": 404, "code": "not_found" }
+      }
+    },
+    {
+      "id": "list_models",
+      "covers": "smoke call 1",
+      "call": { "op": "list_models" },
+      "responses": [{ "example": "model_catalog_synthetic" }],
+      "expect": {
+        "requests": ["GET /v1/models"],
+        "result": { "object": "list", "data": [{ "id": "demo/image-v1" }, { "id": "demo/video-v1" }] }
+      }
+    },
+    {
+      "id": "get_model_sends_the_exact_id_as_the_model_query_parameter",
+      "covers": "capabilities by the exact model ID (slash included) in ?model=, never a derived slug or a path segment",
+      "call": { "op": "get_model", "model": "demo/image-v1" },
+      "responses": [{ "example": "model_capabilities_by_id" }],
+      "expect": {
+        "requests": ["GET /v1/capabilities"],
+        "query": { "model": "demo/image-v1" },
+        "result": { "object": "model_capabilities", "model": { "id": "demo/image-v1" } }
+      }
+    },
+    {
+      "id": "get_model_query_encoding_round_trips_reserved_characters",
+      "covers": "the normal query serializer: '/', space, '+', '&', '=', '#' and '%' in an ID arrive at the server unchanged",
+      "call": { "op": "get_model", "model": "vendor/model v2+beta&x=1#c%41" },
+      "responses": [{ "status": 200, "body": { "api_version": "v1", "object": "model_capabilities", "model": { "id": "vendor/model v2+beta&x=1#c%41" } } }],
+      "expect": {
+        "requests": ["GET /v1/capabilities"],
+        "query": { "model": "vendor/model v2+beta&x=1#c%41" }
+      }
+    },
+    {
+      "id": "get_model_unknown_id_is_not_found",
+      "covers": "an unknown ID is the standard 404, not retried; a slug-shaped ID is sent as given (no slug fallback either way)",
+      "call": { "op": "get_model", "model": "demo-image-v1" },
+      "responses": [{ "example": "model_capabilities_unknown_model" }],
+      "expect": {
+        "requests": ["GET /v1/capabilities"],
+        "query": { "model": "demo-image-v1" },
+        "error": { "type": "NotFoundError", "status": 404, "code": "not_found", "request_id": "req_demo_model_capabilities_unknown_model" }
+      }
+    },
+    {
+      "id": "get_model_rejects_an_empty_id_without_a_request",
+      "covers": "a missing model is refused locally; the server's 400 model-required case is never provoked",
+      "call": { "op": "get_model", "model": "" },
+      "responses": [],
+      "expect": {
+        "requests": [],
+        "error": { "type": "AstorieError" }
+      }
+    },
+    {
+      "id": "quote_sends_the_only_funding_source",
+      "covers": "smoke call 2; funding_source is a contract const, not a client choice",
+      "call": { "op": "quote", "model": "demo/image-v1", "input": { "prompt": "A red chair on a white background", "size": "1024x1024" } },
+      "responses": [{ "example": "quote_image" }],
+      "expect": {
+        "requests": ["POST /v1/quotes"],
+        "no_idempotency_key": true,
+        "request_body": { "model": "demo/image-v1", "funding_source": "api_wallet" },
+        "result": { "object": "quote", "max_charge_amount": "0.100000" }
+      }
+    },
+    {
+      "id": "get_quote",
+      "covers": "quote read",
+      "call": { "op": "get_quote", "quote_id": "quo_demo_image_1" },
+      "responses": [{ "example": "quote_consumed" }],
+      "expect": { "requests": ["GET /v1/quotes/quo_demo_image_1"], "result": { "id": "quo_demo_image_1" } }
+    },
+    {
+      "id": "list_jobs_passes_limit_and_cursor",
+      "covers": "cursor paging",
+      "call": { "op": "list_jobs", "limit": 10, "cursor": "cur_demo_1" },
+      "responses": [{ "example": "job_list" }],
+      "expect": {
+        "requests": ["GET /v1/jobs"],
+        "query": { "limit": "10", "cursor": "cur_demo_1" },
+        "result": { "object": "list", "has_more": false }
+      }
+    },
+    {
+      "id": "account_balance_and_ledger",
+      "covers": "account reads",
+      "call": { "op": "list_ledger", "after_seq": 0, "limit": 2 },
+      "responses": [{ "example": "ledger_funding_and_reservation" }],
+      "expect": { "requests": ["GET /v1/ledger"], "query": { "after_seq": "0", "limit": "2" }, "result": { "object": "ledger_page" } }
+    },
+    {
+      "id": "get_balance",
+      "covers": "account reads",
+      "call": { "op": "get_balance" },
+      "responses": [{ "example": "balance_funded" }],
+      "expect": { "requests": ["GET /v1/balance"], "result": { "available_amount": "5.000000" } }
+    },
+    {
+      "id": "wait_polls_until_succeeded",
+      "covers": "image flow",
+      "call": { "op": "wait", "job_id": "job_demo_image_1", "timeout_ms": 5000, "poll_interval_ms": 0 },
+      "responses": [
+        { "example": "job_image_accepted", "status": 200 },
+        { "example": "job_running" },
+        { "example": "job_image_succeeded_settled" }
+      ],
+      "expect": {
+        "requests": ["GET /v1/jobs/job_demo_image_1", "GET /v1/jobs/job_demo_image_1", "GET /v1/jobs/job_demo_image_1"],
+        "result": { "status": "succeeded", "output": { "availability": "available", "assets": [{ "type": "image" }] } }
+      }
+    },
+    {
+      "id": "wait_returns_failed_job_without_throwing",
+      "covers": "execution failure is a value (200 GET with status failed), never resubmitted",
+      "call": { "op": "wait", "job_id": "job_demo_image_1", "timeout_ms": 5000, "poll_interval_ms": 0 },
+      "responses": [{ "example": "job_running" }, { "example": "job_failed_hold_released" }],
+      "expect": {
+        "only_requests": ["GET /v1/jobs/job_demo_image_1"],
+        "result": { "status": "failed", "error": { "code": "generation_failed" } }
+      }
+    },
+    {
+      "id": "wait_accepts_newer_recovery_version",
+      "covers": "running -> queued(recovery) at a higher version is newer state, not a regression",
+      "call": { "op": "wait", "job_id": "job_demo_image_1", "timeout_ms": 5000, "poll_interval_ms": 0 },
+      "responses": [
+        { "example": "job_running" },
+        { "example": "job_running", "patch": { "status": "queued", "wait_reason": "recovery", "version": 3 } },
+        { "example": "job_image_succeeded_settled" }
+      ],
+      "expect": { "result": { "status": "succeeded", "version": 4 } }
+    },
+    {
+      "id": "wait_returns_queue_expired_as_a_failed_value",
+      "covers": "an account-capacity wait that expires is a failed job (queue_expired, fully refunded), returned, never thrown or resubmitted",
+      "call": { "op": "wait", "job_id": "job_demo_image_1", "timeout_ms": 5000, "poll_interval_ms": 0 },
+      "responses": [{ "example": "job_image_accepted", "status": 200 }, { "example": "job_account_wait_expired" }],
+      "expect": {
+        "only_requests": ["GET /v1/jobs/job_demo_image_1"],
+        "result": { "status": "failed", "error": { "code": "queue_expired" } }
+      }
+    },
+    {
+      "id": "wait_keeps_polling_through_capacity_waits",
+      "covers": "queued on account or provider capacity and a long run (e.g. after an account limit is lowered) are pending, not failures",
+      "call": { "op": "wait", "job_id": "job_demo_image_1", "timeout_ms": 5000, "poll_interval_ms": 0 },
+      "responses": [
+        { "example": "job_image_accepted", "status": 200 },
+        { "example": "job_image_accepted", "status": 200, "patch": { "wait_reason": "provider_capacity", "waiting_expires_at": null, "version": 2 } },
+        { "example": "job_running", "patch": { "version": 3 } },
+        { "example": "job_running", "patch": { "version": 3 } },
+        { "example": "job_running", "patch": { "version": 3 } },
+        { "example": "job_image_succeeded_settled" }
+      ],
+      "expect": {
+        "only_requests": ["GET /v1/jobs/job_demo_image_1"],
+        "result": { "status": "succeeded", "version": 4 }
+      }
+    },
+    {
+      "id": "wait_ignores_stale_versions",
+      "covers": "clients ignore lower versions (DRAFT section 5)",
+      "call": { "op": "wait", "job_id": "job_demo_image_1", "timeout_ms": 80, "poll_interval_ms": 5 },
+      "responses": [{ "example": "job_running" }, { "example": "job_image_accepted", "status": 200 }],
+      "repeat_last": true,
+      "expect": {
+        "only_requests": ["GET /v1/jobs/job_demo_image_1"],
+        "error": { "type": "WaitTimeoutError", "job_id": "job_demo_image_1", "last_status": "running" }
+      }
+    },
+    {
+      "id": "wait_local_timeout_returns_job_id_without_cancelling",
+      "covers": "local timeout returns job ID without claiming cancel",
+      "call": { "op": "wait", "job_id": "job_demo_image_1", "timeout_ms": 60, "poll_interval_ms": 10 },
+      "responses": [{ "example": "job_running" }],
+      "repeat_last": true,
+      "expect": {
+        "only_requests": ["GET /v1/jobs/job_demo_image_1"],
+        "error": { "type": "WaitTimeoutError", "job_id": "job_demo_image_1", "last_status": "running" }
+      }
+    },
+    {
+      "id": "cancel_202_returns_cancel_requested_not_canceled",
+      "covers": "cancel intent is not cancellation",
+      "call": { "op": "cancel", "job_id": "job_demo_image_1" },
+      "responses": [{ "example": "cancel_requested_not_confirmed" }],
+      "expect": {
+        "requests": ["POST /v1/jobs/job_demo_image_1/cancel"],
+        "no_idempotency_key": true,
+        "result": { "status": "cancel_requested" }
+      }
+    },
+    {
+      "id": "cancel_200_already_canceled",
+      "covers": "repeated cancel is idempotent",
+      "call": { "op": "cancel", "job_id": "job_demo_image_1" },
+      "responses": [{ "example": "cancel_repeated_already_canceled" }],
+      "expect": { "requests": ["POST /v1/jobs/job_demo_image_1/cancel"], "result": { "status": "canceled" } }
+    },
+    {
+      "id": "cancel_retried_after_a_lost_response_returns_the_recorded_cancel",
+      "covers": "cancel has no Idempotency-Key: the first POST landed but its answer was lost, the retry gets 409, and the re-read shows the cancel held, so it is not reported as a failure",
+      "call": { "op": "cancel", "job_id": "job_demo_image_1" },
+      "responses": [{ "network_error": true }, { "example": "error_cancel_too_late" }, { "example": "cancel_confirmed" }],
+      "expect": {
+        "requests": ["POST /v1/jobs/job_demo_image_1/cancel", "POST /v1/jobs/job_demo_image_1/cancel", "GET /v1/jobs/job_demo_image_1"],
+        "no_idempotency_key": true,
+        "result": { "id": "job_demo_image_1", "status": "canceled" }
+      }
+    },
+    {
+      "id": "cancel_409_after_final_outcome_raises",
+      "covers": "cancel too late: typed error with job_id, not a value, not retried; one re-read confirms the job really is final",
+      "call": { "op": "cancel", "job_id": "job_demo_image_1" },
+      "responses": [{ "example": "error_cancel_too_late" }, { "example": "job_image_succeeded_settled" }],
+      "expect": {
+        "requests": ["POST /v1/jobs/job_demo_image_1/cancel", "GET /v1/jobs/job_demo_image_1"],
+        "post_count": 1,
+        "error": {
+          "type": "JobNotCancelableError",
+          "base_types": ["ConflictError", "APIStatusError"],
+          "status": 409,
+          "code": "job_not_cancelable",
+          "job_id": "job_demo_image_1"
+        }
+      }
+    },
+    {
+      "id": "run_submits_once_then_waits",
+      "covers": "convenience method uses the same job and key; no extra upstream work",
+      "call": {
+        "op": "run",
+        "model": "demo/image-v1",
+        "input": { "prompt": "A red chair on a white background", "size": "1024x1024" },
+        "max_charge_amount": "0.500000",
+        "timeout_ms": 5000,
+        "poll_interval_ms": 0
+      },
+      "responses": [
+        { "example": "job_image_accepted" },
+        { "example": "job_running" },
+        { "example": "job_image_succeeded_settled" }
+      ],
+      "expect": {
+        "requests": ["POST /v1/jobs", "GET /v1/jobs/job_demo_image_1", "GET /v1/jobs/job_demo_image_1"],
+        "result_returns_sent_idempotency_key": true,
+        "result": { "job": { "status": "succeeded" } }
+      }
+    },
+    {
+      "id": "run_returns_failed_job_without_resubmitting",
+      "covers": "SDKs must never auto-resubmit a failed job",
+      "call": {
+        "op": "run",
+        "model": "demo/image-v1",
+        "input": { "prompt": "A red chair on a white background", "size": "1024x1024" },
+        "max_charge_amount": "0.500000",
+        "timeout_ms": 5000,
+        "poll_interval_ms": 0
+      },
+      "responses": [{ "example": "job_image_accepted" }, { "example": "job_failed_hold_released" }],
+      "expect": {
+        "requests": ["POST /v1/jobs", "GET /v1/jobs/job_demo_image_1"],
+        "result": { "job": { "status": "failed" } }
+      }
+    },
+    {
+      "id": "run_wait_timeout_keeps_job_id_and_key",
+      "covers": "local wait expiry preserves the job ID and key so another client can resume",
+      "call": {
+        "op": "run",
+        "model": "demo/image-v1",
+        "input": { "prompt": "A red chair on a white background", "size": "1024x1024" },
+        "max_charge_amount": "0.500000",
+        "timeout_ms": 60,
+        "poll_interval_ms": 10
+      },
+      "responses": [{ "example": "job_image_accepted" }, { "example": "job_running" }],
+      "repeat_last": true,
+      "expect": {
+        "first_request": "POST /v1/jobs",
+        "post_count": 1,
+        "error": { "type": "WaitTimeoutError", "job_id": "job_demo_image_1", "last_status": "running", "carries_idempotency_key": true }
+      }
+    },
+    {
+      "id": "create_file_allocates_with_the_key_and_uploads_nothing",
+      "covers": "D11 POST /v1/files: required Idempotency-Key and exact body; no storage request",
+      "call": { "op": "create_file", "filename": "opening-frame.png", "mime_type": "image/png", "size_bytes": 1024 },
+      "responses": [{ "example": "input_file_upload_allocated" }],
+      "expect": {
+        "requests": ["POST /v1/files"],
+        "result_returns_sent_idempotency_key": true,
+        "request_body": { "filename": "opening-frame.png", "mime_type": "image/png", "size_bytes": 1024 },
+        "result": { "file": { "file_id": "file_demo_upload_1", "upload": { "method": "PUT" } }, "replayed": false }
+      }
+    },
+    {
+      "id": "upload_file_puts_bytes_to_storage_with_the_returned_headers_only",
+      "covers": "allocate then PUT straight to storage: exact signed headers, exact size, and no API key sent to storage",
+      "call": { "op": "upload_file", "data_bytes": 1024, "filename": "opening-frame.png", "mime_type": "image/png", "idempotency_key": "demo-input-upload" },
+      "responses": [{ "example": "input_file_upload_allocated" }, { "status": 200, "raw_body": "" }],
+      "expect": {
+        "requests": ["POST /v1/files", "PUT uploads.example.invalid/input/file_demo_upload_1"],
+        "idempotency_key_equals": "demo-input-upload",
+        "request_body": { "filename": "opening-frame.png", "mime_type": "image/png", "size_bytes": 1024 },
+        "storage_put": { "headers": { "Content-Type": "image/png", "If-None-Match": "*" }, "body_bytes": 1024 },
+        "result": { "file": { "file_id": "file_demo_upload_1" }, "idempotency_key": "demo-input-upload", "replayed": false }
+      }
+    },
+    {
+      "id": "upload_retry_after_a_lost_put_accepts_the_write_once_412",
+      "covers": "storage PUT is retried after a network error; 412 on the retry means our first PUT landed; one allocation",
+      "call": { "op": "upload_file", "data_bytes": 1024, "filename": "opening-frame.png", "mime_type": "image/png" },
+      "responses": [{ "example": "input_file_upload_allocated" }, { "network_error": true }, { "status": 412, "raw_body": "The object already exists." }],
+      "expect": {
+        "requests": ["POST /v1/files", "PUT uploads.example.invalid/input/file_demo_upload_1", "PUT uploads.example.invalid/input/file_demo_upload_1"],
+        "post_count": 1,
+        "storage_put": { "headers": { "Content-Type": "image/png", "If-None-Match": "*" }, "body_bytes": 1024 },
+        "result": { "file": { "file_id": "file_demo_upload_1" }, "replayed": false }
+      }
+    },
+    {
+      "id": "upload_on_a_replayed_allocation_treats_412_as_already_uploaded",
+      "covers": "recovering an uncertain upload_file with the same key: replayed allocation + 412 is success, not an error",
+      "call": { "op": "upload_file", "data_bytes": 1024, "filename": "opening-frame.png", "mime_type": "image/png", "idempotency_key": "demo-input-upload" },
+      "responses": [{ "example": "input_file_upload_allocated", "headers": { "X-Idempotent-Replay": "true" } }, { "status": 412, "raw_body": "The object already exists." }],
+      "expect": {
+        "requests": ["POST /v1/files", "PUT uploads.example.invalid/input/file_demo_upload_1"],
+        "result": { "file": { "file_id": "file_demo_upload_1" }, "replayed": true }
+      }
+    },
+    {
+      "id": "upload_412_on_a_fresh_allocation_is_an_error",
+      "covers": "a first PUT that finds an existing object on a new allocation is not silently accepted",
+      "call": { "op": "upload_file", "data_bytes": 1024, "filename": "opening-frame.png", "mime_type": "image/png" },
+      "responses": [{ "example": "input_file_upload_allocated" }, { "status": 412, "raw_body": "The object already exists." }],
+      "expect": {
+        "requests": ["POST /v1/files", "PUT uploads.example.invalid/input/file_demo_upload_1"],
+        "error": { "type": "UploadError", "base_types": ["AstorieError"], "status": 412, "file_id": "file_demo_upload_1", "carries_idempotency_key": true }
+      }
+    },
+    {
+      "id": "upload_storage_refusal_is_an_upload_error_and_not_retried",
+      "covers": "expired URL / wrong headers (403) from storage: typed UploadError carrying file_id and key, no retry, no second allocation",
+      "call": { "op": "upload_file", "data_bytes": 1024, "filename": "opening-frame.png", "mime_type": "image/png" },
+      "responses": [{ "example": "input_file_upload_allocated" }, { "status": 403, "raw_body": "Upload URL expired; allocate a new upload." }],
+      "expect": {
+        "requests": ["POST /v1/files", "PUT uploads.example.invalid/input/file_demo_upload_1"],
+        "error": { "type": "UploadError", "base_types": ["AstorieError"], "status": 403, "file_id": "file_demo_upload_1", "carries_idempotency_key": true }
+      }
+    },
+    {
+      "id": "download_asset_fetches_the_result_bytes_without_the_api_key",
+      "covers": "download result: a plain GET of the asset URL; the API key never reaches the asset host",
+      "call": { "op": "download_asset", "url": "https://assets.example.invalid/req/1/0.png" },
+      "responses": [{ "status": 200, "raw_body": "PNGDATA" }],
+      "expect": {
+        "requests": ["GET assets.example.invalid/req/1/0.png"],
+        "result": { "bytes": 7 }
+      }
+    },
+    {
+      "id": "download_asset_retries_a_lost_connection",
+      "covers": "a download is a read: network errors are retried like API reads",
+      "call": { "op": "download_asset", "url": "https://assets.example.invalid/req/1/0.png" },
+      "responses": [{ "network_error": true }, { "status": 200, "raw_body": "PNGDATA" }],
+      "expect": {
+        "requests": ["GET assets.example.invalid/req/1/0.png", "GET assets.example.invalid/req/1/0.png"],
+        "result": { "bytes": 7 }
+      }
+    },
+    {
+      "id": "download_asset_of_a_missing_result_is_a_download_error",
+      "covers": "an expired or deleted result (404) raises DownloadError with the status, not retried",
+      "call": { "op": "download_asset", "url": "https://assets.example.invalid/req/1/0.png" },
+      "responses": [{ "status": 404, "raw_body": "Not found" }],
+      "expect": {
+        "requests": ["GET assets.example.invalid/req/1/0.png"],
+        "error": { "type": "DownloadError", "base_types": ["AstorieError"], "status": 404 }
+      }
+    }
+  ]
+}

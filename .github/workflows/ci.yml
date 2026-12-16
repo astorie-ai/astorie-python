@@ -1,0 +1,61 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Python ${{ matrix.python }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ['3.10', '3.13']
+    defaults:
+      run:
+        working-directory: packages/sdk-python
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: ${{ matrix.python }}
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: '.nvmrc'
+
+      - name: Tests and strict typing
+        run: |
+          python -m pip install -e ".[dev]"
+          python -m pytest -q
+          python -m mypy
+
+      - name: e2e and acceptance against the mock (packages/api-mock)
+        run: |
+          set -euo pipefail
+          MOCK_QUIET=1 MOCK_PER_REQUEST_SPEND_LIMIT=none MOCK_BALANCE=100.000000 PORT=4011 node ../api-mock/src/server.mjs > "$RUNNER_TEMP/mock.log" &
+          for _ in $(seq 50); do grep -q listening "$RUNNER_TEMP/mock.log" && break; sleep 0.1; done
+          export ASTORIE_E2E_BASE_URL=http://127.0.0.1:4011 ASTORIE_E2E_API_KEY=sk_test_mock
+          python -m pytest -q tests/test_e2e.py
+          python -m pytest -q tests/test_acceptance.py
+
+      - name: Build and check distributions
+        run: |
+          python -m build
+          python -m twine check --strict dist/*
+
+      - name: Clean install of the wheel, same tests against it
+        run: |
+          python -m venv "$RUNNER_TEMP/wheel-env"
+          "$RUNNER_TEMP/wheel-env/bin/python" -m pip install dist/*.whl pytest standardwebhooks
+          "$RUNNER_TEMP/wheel-env/bin/python" -c "import astorie_client; print(astorie_client.__file__)"
+          "$RUNNER_TEMP/wheel-env/bin/python" -m pytest -q -p no:cacheprovider tests

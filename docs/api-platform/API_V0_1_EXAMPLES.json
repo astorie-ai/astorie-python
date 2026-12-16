@@ -1,0 +1,1465 @@
+{
+  "api_version": "v1",
+  "cases": [
+    {
+      "id": "account_enabled",
+      "response": {
+        "status": 200,
+        "headers": {
+          "X-Request-Id": "req_demo_account_enabled",
+          "Cache-Control": "private, no-store"
+        },
+        "example": {
+          "value": {
+            "api_version": "v1",
+            "object": "api_account",
+            "id": "acct_demo_owner",
+            "status": "enabled",
+            "limits": {
+              "max_active_jobs": 2,
+              "max_waiting_jobs": 20,
+              "submissions_per_minute": 60,
+              "as_of": "2026-10-26T18:00:00Z",
+              "per_request_spend_limit": "1.000000",
+              "waiting_timeout_seconds": 900
+            },
+            "created_at": "2026-10-26T18:00:00Z"
+          }
+        }
+      }
+    },
+    {
+      "id": "balance_funded",
+      "response": {
+        "status": 200,
+        "headers": {
+          "X-Request-Id": "req_demo_balance_funded",
+          "Cache-Control": "private, no-store"
+        },
+        "example": {
+          "value": {
+            "api_version": "v1",
+            "object": "balance",
+            "account_id": "acct_demo_owner",
+            "currency": "USD",
+            "available_amount": "5.000000",
+            "reserved_amount": "0.000000",
+            "total_usable_amount": "5.000000",
+            "frozen_amount": "0.000000",
+            "debt_amount": "0.000000",
+            "funding_breakdown": [
+              {
+                "source": "paid_principal",
+                "available_amount": "5.000000",
+                "reserved_amount": "0.000000"
+              },
+              {
+                "source": "bonus",
+                "available_amount": "0.000000",
+                "reserved_amount": "0.000000"
+              },
+              {
+                "source": "reward",
+                "available_amount": "0.000000",
+                "reserved_amount": "0.000000"
+              }
+            ],
+            "ledger_sequence": 1,
+            "as_of": "2026-10-26T18:03:00Z"
+          }
+        }
+      }
+    },
+    {
+      "id": "model_catalog_synthetic",
+      "response": {
+        "status": 200,
+        "headers": {
+          "X-Request-Id": "req_demo_model_catalog_synthetic",
+          "Cache-Control": "private, no-store"
+        },
+        "example": {
+          "value": {
+            "api_version": "v1",
+            "object": "list",
+            "data": [
+              {
+                "id": "demo/image-v1",
+                "model_revision": "rev_demo_image_1",
+                "name": "Demo Image v1",
+                "description": "Synthetic image model.",
+                "type": "image",
+                "enabled": true,
+                "input_schema": {
+                  "type": "object",
+                  "properties": {
+                    "prompt": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "size": {
+                      "type": "string",
+                      "enum": [
+                        "1024x1024"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "prompt",
+                    "size"
+                  ],
+                  "additionalProperties": false
+                },
+                "output_schema": {
+                  "type": "object",
+                  "properties": {
+                    "availability": {
+                      "type": "string",
+                      "enum": [
+                        "not_ready",
+                        "available",
+                        "expired",
+                        "deleted"
+                      ]
+                    },
+                    "assets": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "pattern": "^file_[A-Za-z0-9_-]+$"
+                          },
+                          "type": {
+                            "const": "image"
+                          },
+                          "mime_type": {
+                            "type": "string"
+                          },
+                          "url": {
+                            "type": "string",
+                            "format": "uri"
+                          },
+                          "width": {
+                            "type": "integer"
+                          },
+                          "height": {
+                            "type": "integer"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "type",
+                          "mime_type",
+                          "url"
+                        ],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": [
+                    "availability",
+                    "assets"
+                  ],
+                  "additionalProperties": false
+                },
+                "price": {
+                  "currency": "USD",
+                  "amount": "0.100000",
+                  "unit": "output"
+                }
+              },
+              {
+                "id": "demo/video-v1",
+                "model_revision": "rev_demo_video_1",
+                "name": "Demo Video v1",
+                "description": "Synthetic video model, paused: served with enabled false and must not be offered.",
+                "type": "video",
+                "enabled": false,
+                "input_schema": {
+                  "type": "object",
+                  "properties": {
+                    "prompt": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "duration_seconds": {
+                      "type": "integer",
+                      "const": 5
+                    },
+                    "aspect_ratio": {
+                      "type": "string",
+                      "enum": [
+                        "16:9"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "prompt",
+                    "duration_seconds",
+                    "aspect_ratio"
+                  ],
+                  "additionalProperties": false
+                },
+                "output_schema": null,
+                "price": null
+              }
+            ],
+            "request_id": "req_demo_model_catalog_synthetic"
+          }
+        }
+      }
+    },
+    {
+      "id": "quote_image",
+      "response": {
+        "status": 201,
+        "headers": {
+          "X-Request-Id": "req_demo_quote_image",
+          "Cache-Control": "private, no-store"
+        },
+        "example": {
+          "value": {
+            "api_version": "v1",
+            "object": "quote",
+            "id": "quo_demo_image_1",
+            "account_id": "acct_demo_owner",
+            "status": "open",
+            "model": "demo/image-v1",
+            "model_revision": "rev_demo_image_1",
+            "sku_id": "sku_demo_image_1",
+            "input_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "asset_ids": [],
+            "currency": "USD",
+            "quoted_amount": "0.100000",
+            "max_charge_amount": "0.100000",
+            "unit": "output",
+            "unit_count": 1,
+            "funding_source": "api_wallet",
+            "price_version": "price_demo_image_1",
+            "policy_version": "policy_demo_d0105_1",
+            "created_at": "2026-10-26T18:01:00Z",
+            "expires_at": "2026-10-26T18:06:00Z",
+            "consumed_by_job_id": null
+          }
+        }
+      }
+    },
+    {
+      "id": "job_image_accepted",
+      "response": {
+        "status": 202,
+        "headers": {
+          "X-Request-Id": "req_demo_job_image_accepted",
+          "Cache-Control": "private, no-store"
+        },
+        "example": {
+          "value": {
+            "api_version": "v1",
+            "object": "job",
+            "request_id": "req_demo_job_image_accepted",
+            "id": "job_demo_image_1",
+            "account_id": "acct_demo_owner",
+            "model": "demo/image-v1",
+            "model_revision": "rev_demo_image_1",
+            "sku_id": "sku_demo_image_1",
+            "status": "queued",
+            "version": 1,
+            "client_reference_id": "checkout-banner-001",
+            "wait_reason": "account_capacity",
+            "output": {
+              "availability": "not_ready",
+              "assets": []
+            },
+            "error": null,
+            "billing": {
+              "currency": "USD",
+              "quote_id": "quo_demo_image_1",
+              "policy_version": "policy_demo_d0105_1",
+              "quoted_amount": "0.100000",
+              "reserved_amount": "0.100000",
+              "charged_amount": "0.000000",
+              "released_amount": "0.000000",
+              "reversed_amount": "0.000000",
+              "state": "reserved",
+              "accepted_max_charge_amount": "0.100000",
+              "pricing_mode": "quoted"
+            },
+            "reconciliation": {
+              "state": "none",
+              "reason": null,
+              "started_at": null,
+              "resolved_at": null
+            },
+            "created_at": "2026-10-26T18:02:00Z",
+            "updated_at": "2026-10-26T18:02:00Z",
+            "links": {
+              "self": "/v1/jobs/job_demo_image_1",
+              "cancel": "/v1/jobs/job_demo_image_1/cancel"
+            },
+            "acceptance_pricing": {
+              "currency": "USD",
+              "pricing_mode": "quoted",
+              "authorized_max_charge_amount": "0.100000",
+              "accepted_max_charge_amount": "0.100000",
+              "reserved_amount": "0.100000",
+              "price_version": "price_demo_1",
+              "model_revision": "rev_demo_image_1"
+            },
+            "waiting_expires_at": "2026-10-26T18:15:00Z"
+          }
+        }
+      }
+    },
+    {
+      "id": "job_image_succeeded_settled",
+      "response": {
+        "status": 200,
+        "headers": {
+          "X-Request-Id": "req_demo_job_image_succeeded_settled",
+          "Cache-Control": "private, no-store"
+        },
+        "example": {
+          "value": {
+            "api_version": "v1",
+            "object": "job",
+            "request_id": "req_demo_job_image_succeeded_settled",
+            "id": "job_demo_image_1",
+            "account_id": "acct_demo_owner",
+            "model": "demo/image-v1",
+            "model_revision": "rev_demo_image_1",
+            "sku_id": "sku_demo_image_1",
+            "status": "succeeded",
+            "version": 4,
+            "client_reference_id": "checkout-banner-001",
+            "wait_reason": null,
+            "output": {
+              "availability": "available",
+              "assets": [
+                {
+                  "id": "file_demo_image_result",
+                  "type": "image",
+                  "mime_type": "image/png",
+                  "url": "https://files.example.invalid/image/demo"
+                }
+              ]
+            },
+            "error": null,
+            "billing": {
+              "currency": "USD",
+              "quote_id": "quo_demo_image_1",
+              "policy_version": "policy_demo_d0105_1",
+              "quoted_amount": "0.100000",
+              "reserved_amount": "0.000000",
+              "charged_amount": "0.100000",
+              "released_amount": "0.000000",
+              "reversed_amount": "0.000000",
+              "state": "settled",
+              "accepted_max_charge_amount": "0.100000",
+              "pricing_mode": "quoted"
+            },
+            "reconciliation": {
+              "state": "none",
+              "reason": null,
+              "started_at": null,
+              "resolved_at": null
+            },
+            "created_at": "2026-10-26T18:02:00Z",
+            "updated_at": "2026-10-26T18:03:00Z",
+            "links": {
+              "self": "/v1/jobs/job_demo_image_1",
+              "cancel": "/v1/jobs/job_demo_image_1/cancel"
+            },
+            "acceptance_pricing": {
+              "currency": "USD",
+              "pricing_mode": "quoted",
+              "authorized_max_charge_amount": "0.100000",
+              "accepted_max_charge_amount": "0.100000",
+              "reserved_amount": "0.100000",
+              "price_version": "price_demo_1",
+              "model_revision": "rev_demo_image_1"
+            },
+            "waiting_expires_at": null
+          }
+        }
+      }
+    },
+    {
+      "id": "submit_replay_after_quote_expiry",
+      "response": {
+        "status": 202,
+        "headers": {
+          "X-Request-Id": "req_demo_submit_replay_after_quote_expiry",
+          "Cache-Control": "private, no-store",
+          "X-Idempotent-Replay": "true"
+        },
+        "example": {
+          "value": {
+            "api_version": "v1",
+            "object": "job",
+            "request_id": "req_demo_submit_replay_after_quote_expiry",
+            "id": "job_demo_image_1",
+            "account_id": "acct_demo_owner",
+            "model": "demo/image-v1",
+            "model_revision": "rev_demo_image_1",
+            "sku_id": "sku_demo_image_1",
+            "status": "queued",
+            "version": 1,
+            "client_reference_id": "checkout-banner-001",
+            "wait_reason": "account_capacity",
+            "output": {
+              "availability": "not_ready",
+              "assets": []
+            },
+            "error": null,
+            "billing": {
+              "currency": "USD",
+              "quote_id": "quo_demo_image_1",
+              "policy_version": "policy_demo_d0105_1",
+              "quoted_amount": "0.100000",
+              "reserved_amount": "0.100000",
+              "charged_amount": "0.000000",
+              "released_amount": "0.000000",
+              "reversed_amount": "0.000000",
+              "state": "reserved",
+              "accepted_max_charge_amount": "0.100000",
+              "pricing_mode": "quoted"
+            },
+            "reconciliation": {
+              "state": "none",
+              "reason": null,
+              "started_at": null,
+              "resolved_at": null
+            },
+            "created_at": "2026-10-26T18:02:00Z",
+            "updated_at": "2026-10-26T18:02:00Z",
+            "links": {
+              "self": "/v1/jobs/job_demo_image_1",
+              "cancel": "/v1/jobs/job_demo_image_1/cancel"
+            },
+            "acceptance_pricing": {
+              "currency": "USD",
+              "pricing_mode": "quoted",
+              "authorized_max_charge_amount": "0.100000",
+              "accepted_max_charge_amount": "0.100000",
+              "reserved_amount": "0.100000",
+              "price_version": "price_demo_1",
+              "model_revision": "rev_demo_image_1"
+            },
+            "waiting_expires_at": "2026-10-26T18:15:00Z"
+          }
+        }
+      }
+    },
+    {
+      "id": "quote_consumed",
+      "response": {
+        "status": 200,
+        "headers": {
+          "X-Request-Id": "req_demo_quote_consumed",
+          "Cache-Control": "private, no-store"
+        },
+        "example": {
+          "value": {
+            "api_version": "v1",
+            "object": "quote",
+            "id": "quo_demo_image_1",
+            "account_id": "acct_demo_owner",
+            "status": "consumed",
+            "model": "demo/image-v1",
+            "model_revision": "rev_demo_image_1",
+            "sku_id": "sku_demo_image_1",
+            "input_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "asset_ids": [],
+            "currency": "USD",
+            "quoted_amount": "0.100000",
+            "max_charge_amount": "0.100000",
+            "unit": "output",
+            "unit_count": 1,
+            "funding_source": "api_wallet",
+            "price_version": "price_demo_image_1",
+            "policy_version": "policy_demo_d0105_1",
+            "created_at": "2026-10-26T18:01:00Z",
+            "expires_at": "2026-10-26T18:06:00Z",
+            "consumed_by_job_id": "job_demo_image_1"
+          }
+        }
+      }
+    },
+    {
+      "id": "ledger_funding_and_reservation",
+      "response": {
+        "status": 200,
+        "headers": {
+          "X-Request-Id": "req_demo_ledger_funding_and_reservation",
+          "Cache-Control": "private, no-store"
+        },
+        "example": {
+          "value": {
+            "api_version": "v1",
+            "object": "ledger_page",
+            "account_id": "acct_demo_owner",
+            "data": [
+              {
+                "id": "led_demo_1",
+                "account_id": "acct_demo_owner",
+                "sequence": 1,
+                "operation_id": "op_demo_fund_1",
+                "kind": "fund",
+                "currency": "USD",
+                "amount": "5.000000",
+                "delta_available": "5.000000",
+                "delta_reserved": "0.000000",
+                "delta_frozen": "0.000000",
+                "delta_debt": "0.000000",
+                "source": "payment",
+                "source_reference": "ord_demo_5",
+                "job_id": null,
+                "order_id": "ord_demo_5",
+                "funding_lot_id": "lot_demo_paid_1",
+                "reversal_of": null,
+                "created_at": "2026-10-26T18:01:00Z"
+              },
+              {
+                "id": "led_demo_2",
+                "account_id": "acct_demo_owner",
+                "sequence": 2,
+                "operation_id": "op_demo_reserve_job_1",
+                "kind": "reserve",
+                "currency": "USD",
+                "amount": "0.100000",
+                "delta_available": "-0.100000",
+                "delta_reserved": "0.100000",
+                "delta_frozen": "0.000000",
+                "delta_debt": "0.000000",
+                "source": "api_job",
+                "source_reference": "job_demo_image_1",
+                "job_id": "job_demo_image_1",
+                "order_id": null,
+                "funding_lot_id": "lot_demo_paid_1",
+                "reversal_of": null,
+                "created_at": "2026-10-26T18:02:00Z"
+              }
+            ],
+            "snapshot_seq": 2,
+            "next_after_seq": 2,
+            "has_more": false
+          }
+        }
+      }
+    },
+    {
+      "id": "job_running",
+      "response": {
+        "status": 200,
+        "headers": {
+          "X-Request-Id": "req_demo_job_running",
+          "Cache-Control": "private, no-store"
+        },
+        "example": {
+          "value": {
+            "api_version": "v1",
+            "object": "job",
+            "request_id": "req_demo_job_running",
+            "id": "job_demo_image_1",
+            "account_id": "acct_demo_owner",
+            "model": "demo/image-v1",
+            "model_revision": "rev_demo_image_1",
+            "sku_id": "sku_demo_image_1",
+            "status": "running",
+            "version": 2,
+            "client_reference_id": "checkout-banner-001",
+            "wait_reason": null,
+            "output": {
+              "availability": "not_ready",
+              "assets": []
+            },
+            "error": null,
+            "billing": {
+              "currency": "USD",
+              "quote_id": "quo_demo_image_1",
+              "policy_version": "policy_demo_d0105_1",
+              "quoted_amount": "0.100000",
+              "reserved_amount": "0.100000",
+              "charged_amount": "0.000000",
+              "released_amount": "0.000000",
+              "reversed_amount": "0.000000",
+              "state": "reserved",
+              "accepted_max_charge_amount": "0.100000",
+              "pricing_mode": "quoted"
+            },
+            "reconciliation": {
+              "state": "none",
+              "reason": null,
+              "started_at": null,
+              "resolved_at": null
+            },
+            "created_at": "2026-10-26T18:02:00Z",
+            "updated_at": "2026-10-26T18:03:00Z",
+            "links": {
+              "self": "/v1/jobs/job_demo_image_1",
+              "cancel": "/v1/jobs/job_demo_image_1/cancel"
+            },
+            "acceptance_pricing": {
+              "currency": "USD",
+              "pricing_mode": "quoted",
+              "authorized_max_charge_amount": "0.100000",
+              "accepted_max_charge_amount": "0.100000",
+              "reserved_amount": "0.100000",
+              "price_version": "price_demo_1",
+              "model_revision": "rev_demo_image_1"
+            },
+            "waiting_expires_at": null
+          }
+        }
+      }
+    },
+    {
+      "id": "job_failed_hold_released",
+      "response": {
+        "status": 200,
+        "headers": {
+          "X-Request-Id": "req_demo_job_failed_hold_released",
+          "Cache-Control": "private, no-store"
+        },
+        "example": {
+          "value": {
+            "api_version": "v1",
+            "object": "job",
+            "request_id": "req_demo_job_failed_hold_released",
+            "id": "job_demo_image_1",
+            "account_id": "acct_demo_owner",
+            "model": "demo/image-v1",
+            "model_revision": "rev_demo_image_1",
+            "sku_id": "sku_demo_image_1",
+            "status": "failed",
+            "version": 4,
+            "client_reference_id": "checkout-banner-001",
+            "wait_reason": null,
+            "output": {
+              "availability": "not_ready",
+              "assets": []
+            },
+            "error": {
+              "code": "generation_failed",
+              "message": "The contracted output was not delivered.",
+              "retryable": false,
+              "details": []
+            },
+            "billing": {
+              "currency": "USD",
+              "quote_id": "quo_demo_image_1",
+              "policy_version": "policy_demo_d0105_1",
+              "quoted_amount": "0.100000",
+              "reserved_amount": "0.000000",
+              "charged_amount": "0.000000",
+              "released_amount": "0.100000",
+              "reversed_amount": "0.000000",
+              "state": "released",
+              "accepted_max_charge_amount": "0.100000",
+              "pricing_mode": "quoted"
+            },
+            "reconciliation": {
+              "state": "none",
+              "reason": null,
+              "started_at": null,
+              "resolved_at": null
+            },
+            "created_at": "2026-10-26T18:02:00Z",
+            "updated_at": "2026-10-26T18:03:00Z",
+            "links": {
+              "self": "/v1/jobs/job_demo_image_1",
+              "cancel": "/v1/jobs/job_demo_image_1/cancel"
+            },
+            "acceptance_pricing": {
+              "currency": "USD",
+              "pricing_mode": "quoted",
+              "authorized_max_charge_amount": "0.100000",
+              "accepted_max_charge_amount": "0.100000",
+              "reserved_amount": "0.100000",
+              "price_version": "price_demo_1",
+              "model_revision": "rev_demo_image_1"
+            },
+            "waiting_expires_at": null
+          }
+        }
+      }
+    },
+    {
+      "id": "cancel_requested_not_confirmed",
+      "response": {
+        "status": 202,
+        "headers": {
+          "X-Request-Id": "req_demo_cancel_requested_not_confirmed",
+          "Cache-Control": "private, no-store"
+        },
+        "example": {
+          "value": {
+            "api_version": "v1",
+            "object": "job",
+            "request_id": "req_demo_cancel_requested_not_confirmed",
+            "message": "Cancellation requested. The job was already sent, so it will be charged unless it fails.",
+            "id": "job_demo_image_1",
+            "account_id": "acct_demo_owner",
+            "model": "demo/image-v1",
+            "model_revision": "rev_demo_image_1",
+            "sku_id": "sku_demo_image_1",
+            "status": "cancel_requested",
+            "version": 3,
+            "client_reference_id": "checkout-banner-001",
+            "wait_reason": null,
+            "output": {
+              "availability": "not_ready",
+              "assets": []
+            },
+            "error": null,
+            "billing": {
+              "currency": "USD",
+              "quote_id": "quo_demo_image_1",
+              "policy_version": "policy_demo_d0105_1",
+              "quoted_amount": "0.100000",
+              "reserved_amount": "0.100000",
+              "charged_amount": "0.000000",
+              "released_amount": "0.000000",
+              "reversed_amount": "0.000000",
+              "state": "reserved",
+              "accepted_max_charge_amount": "0.100000",
+              "pricing_mode": "quoted"
+            },
+            "reconciliation": {
+              "state": "none",
+              "reason": null,
+              "started_at": null,
+              "resolved_at": null
+            },
+            "created_at": "2026-10-26T18:02:00Z",
+            "updated_at": "2026-10-26T18:03:00Z",
+            "links": {
+              "self": "/v1/jobs/job_demo_image_1",
+              "cancel": "/v1/jobs/job_demo_image_1/cancel"
+            },
+            "acceptance_pricing": {
+              "currency": "USD",
+              "pricing_mode": "quoted",
+              "authorized_max_charge_amount": "0.100000",
+              "accepted_max_charge_amount": "0.100000",
+              "reserved_amount": "0.100000",
+              "price_version": "price_demo_1",
+              "model_revision": "rev_demo_image_1"
+            },
+            "waiting_expires_at": null
+          }
+        }
+      }
+    },
+    {
+      "id": "cancel_confirmed",
+      "response": {
+        "status": 200,
+        "headers": {
+          "X-Request-Id": "req_demo_cancel_confirmed",
+          "Cache-Control": "private, no-store"
+        },
+        "example": {
+          "value": {
+            "api_version": "v1",
+            "object": "job",
+            "request_id": "req_demo_cancel_confirmed",
+            "id": "job_demo_image_1",
+            "account_id": "acct_demo_owner",
+            "model": "demo/image-v1",
+            "model_revision": "rev_demo_image_1",
+            "sku_id": "sku_demo_image_1",
+            "status": "canceled",
+            "version": 4,
+            "client_reference_id": "checkout-banner-001",
+            "wait_reason": null,
+            "output": {
+              "availability": "not_ready",
+              "assets": []
+            },
+            "error": null,
+            "billing": {
+              "currency": "USD",
+              "quote_id": "quo_demo_image_1",
+              "policy_version": "policy_demo_d0105_1",
+              "quoted_amount": "0.100000",
+              "reserved_amount": "0.000000",
+              "charged_amount": "0.000000",
+              "released_amount": "0.100000",
+              "reversed_amount": "0.000000",
+              "state": "released",
+              "accepted_max_charge_amount": "0.100000",
+              "pricing_mode": "quoted"
+            },
+            "reconciliation": {
+              "state": "none",
+              "reason": null,
+              "started_at": null,
+              "resolved_at": null
+            },
+            "created_at": "2026-10-26T18:02:00Z",
+            "updated_at": "2026-10-26T18:03:00Z",
+            "links": {
+              "self": "/v1/jobs/job_demo_image_1",
+              "cancel": "/v1/jobs/job_demo_image_1/cancel"
+            },
+            "acceptance_pricing": {
+              "currency": "USD",
+              "pricing_mode": "quoted",
+              "authorized_max_charge_amount": "0.100000",
+              "accepted_max_charge_amount": "0.100000",
+              "reserved_amount": "0.100000",
+              "price_version": "price_demo_1",
+              "model_revision": "rev_demo_image_1"
+            },
+            "waiting_expires_at": null
+          }
+        }
+      }
+    },
+    {
+      "id": "cancel_repeated_already_canceled",
+      "response": {
+        "status": 200,
+        "headers": {
+          "X-Request-Id": "req_demo_cancel_repeated_already_canceled",
+          "Cache-Control": "private, no-store"
+        },
+        "example": {
+          "value": {
+            "api_version": "v1",
+            "object": "job",
+            "request_id": "req_demo_cancel_repeated_already_canceled",
+            "id": "job_demo_image_1",
+            "account_id": "acct_demo_owner",
+            "model": "demo/image-v1",
+            "model_revision": "rev_demo_image_1",
+            "sku_id": "sku_demo_image_1",
+            "status": "canceled",
+            "version": 4,
+            "client_reference_id": "checkout-banner-001",
+            "wait_reason": null,
+            "output": {
+              "availability": "not_ready",
+              "assets": []
+            },
+            "error": null,
+            "billing": {
+              "currency": "USD",
+              "quote_id": "quo_demo_image_1",
+              "policy_version": "policy_demo_d0105_1",
+              "quoted_amount": "0.100000",
+              "reserved_amount": "0.000000",
+              "charged_amount": "0.000000",
+              "released_amount": "0.100000",
+              "reversed_amount": "0.000000",
+              "state": "released",
+              "accepted_max_charge_amount": "0.100000",
+              "pricing_mode": "quoted"
+            },
+            "reconciliation": {
+              "state": "none",
+              "reason": null,
+              "started_at": null,
+              "resolved_at": null
+            },
+            "created_at": "2026-10-26T18:02:00Z",
+            "updated_at": "2026-10-26T18:03:00Z",
+            "links": {
+              "self": "/v1/jobs/job_demo_image_1",
+              "cancel": "/v1/jobs/job_demo_image_1/cancel"
+            },
+            "acceptance_pricing": {
+              "currency": "USD",
+              "pricing_mode": "quoted",
+              "authorized_max_charge_amount": "0.100000",
+              "accepted_max_charge_amount": "0.100000",
+              "reserved_amount": "0.100000",
+              "price_version": "price_demo_1",
+              "model_revision": "rev_demo_image_1"
+            },
+            "waiting_expires_at": null
+          }
+        }
+      }
+    },
+    {
+      "id": "job_list",
+      "response": {
+        "status": 200,
+        "headers": {
+          "X-Request-Id": "req_demo_job_list",
+          "Cache-Control": "private, no-store"
+        },
+        "example": {
+          "value": {
+            "api_version": "v1",
+            "object": "list",
+            "data": [
+              {
+                "api_version": "v1",
+                "object": "job",
+                "id": "job_demo_image_1",
+                "account_id": "acct_demo_owner",
+                "model": "demo/image-v1",
+                "model_revision": "rev_demo_image_1",
+                "sku_id": "sku_demo_image_1",
+                "status": "succeeded",
+                "version": 4,
+                "client_reference_id": "checkout-banner-001",
+                "wait_reason": null,
+                "output": {
+                  "availability": "available",
+                  "assets": [
+                    {
+                      "id": "file_demo_image_result",
+                      "type": "image",
+                      "mime_type": "image/png",
+                      "url": "https://files.example.invalid/image/demo"
+                    }
+                  ]
+                },
+                "error": null,
+                "billing": {
+                  "currency": "USD",
+                  "quote_id": "quo_demo_image_1",
+                  "policy_version": "policy_demo_d0105_1",
+                  "quoted_amount": "0.100000",
+                  "reserved_amount": "0.000000",
+                  "charged_amount": "0.100000",
+                  "released_amount": "0.000000",
+                  "reversed_amount": "0.000000",
+                  "state": "settled",
+                  "accepted_max_charge_amount": "0.100000",
+                  "pricing_mode": "quoted"
+                },
+                "reconciliation": {
+                  "state": "none",
+                  "reason": null,
+                  "started_at": null,
+                  "resolved_at": null
+                },
+                "created_at": "2026-10-26T18:02:00Z",
+                "updated_at": "2026-10-26T18:03:00Z",
+                "links": {
+                  "self": "/v1/jobs/job_demo_image_1",
+                  "cancel": "/v1/jobs/job_demo_image_1/cancel"
+                },
+                "acceptance_pricing": {
+                  "currency": "USD",
+                  "pricing_mode": "quoted",
+                  "authorized_max_charge_amount": "0.100000",
+                  "accepted_max_charge_amount": "0.100000",
+                  "reserved_amount": "0.100000",
+                  "price_version": "price_demo_1",
+                  "model_revision": "rev_demo_image_1"
+                },
+                "waiting_expires_at": null
+              }
+            ],
+            "next_cursor": null,
+            "has_more": false
+          }
+        }
+      }
+    },
+    {
+      "id": "error_invalid_input",
+      "response": {
+        "status": 400,
+        "headers": {
+          "X-Request-Id": "req_demo_error_invalid_input",
+          "Cache-Control": "private, no-store"
+        },
+        "example": {
+          "value": {
+            "api_version": "v1",
+            "error": {
+              "code": "invalid_input",
+              "message": "The selected size is not supported.",
+              "retryable": false,
+              "details": [
+                {
+                  "field": "input.size",
+                  "reason": "unsupported_value"
+                }
+              ]
+            },
+            "request_id": "req_demo_error_invalid_input"
+          }
+        }
+      }
+    },
+    {
+      "id": "error_unauthorized",
+      "response": {
+        "status": 401,
+        "headers": {
+          "X-Request-Id": "req_demo_error_unauthorized",
+          "Cache-Control": "private, no-store"
+        },
+        "example": {
+          "value": {
+            "api_version": "v1",
+            "error": {
+              "code": "unauthorized",
+              "message": "A valid API credential is required.",
+              "retryable": false,
+              "details": []
+            },
+            "request_id": "req_demo_error_unauthorized"
+          }
+        }
+      }
+    },
+    {
+      "id": "error_foreign_or_missing_job",
+      "response": {
+        "status": 404,
+        "headers": {
+          "X-Request-Id": "req_demo_error_foreign_or_missing_job",
+          "Cache-Control": "private, no-store"
+        },
+        "example": {
+          "value": {
+            "api_version": "v1",
+            "error": {
+              "code": "not_found",
+              "message": "The requested resource was not found.",
+              "retryable": false,
+              "details": []
+            },
+            "request_id": "req_demo_error_foreign_or_missing_job"
+          }
+        }
+      }
+    },
+    {
+      "id": "error_insufficient_funds",
+      "response": {
+        "status": 402,
+        "headers": {
+          "X-Request-Id": "req_demo_error_insufficient_funds",
+          "Cache-Control": "private, no-store"
+        },
+        "example": {
+          "value": {
+            "api_version": "v1",
+            "error": {
+              "code": "insufficient_funds",
+              "message": "Available API wallet funds are below the required pre-debit.",
+              "retryable": false,
+              "details": [
+                {
+                  "field": "max_charge_amount",
+                  "reason": "insufficient_available_balance"
+                }
+              ]
+            },
+            "request_id": "req_demo_error_insufficient_funds"
+          }
+        }
+      }
+    },
+    {
+      "id": "error_quote_expired",
+      "response": {
+        "status": 410,
+        "headers": {
+          "X-Request-Id": "req_demo_error_quote_expired",
+          "Cache-Control": "private, no-store"
+        },
+        "example": {
+          "value": {
+            "api_version": "v1",
+            "error": {
+              "code": "quote_expired",
+              "message": "The quote has expired; obtain a new quote for a new authorized purchase.",
+              "retryable": false,
+              "details": []
+            },
+            "request_id": "req_demo_error_quote_expired"
+          }
+        }
+      }
+    },
+    {
+      "id": "error_idempotency_conflict",
+      "response": {
+        "status": 409,
+        "headers": {
+          "X-Request-Id": "req_demo_error_idempotency_conflict",
+          "Cache-Control": "private, no-store"
+        },
+        "example": {
+          "value": {
+            "api_version": "v1",
+            "error": {
+              "code": "idempotency_key_conflict",
+              "message": "This key was already used for a different request.",
+              "retryable": false,
+              "details": []
+            },
+            "request_id": "req_demo_error_idempotency_conflict"
+          }
+        }
+      }
+    },
+    {
+      "id": "error_cancel_too_late",
+      "response": {
+        "status": 409,
+        "headers": {
+          "X-Request-Id": "req_demo_error_cancel_too_late",
+          "Cache-Control": "private, no-store"
+        },
+        "example": {
+          "value": {
+            "api_version": "v1",
+            "error": {
+              "code": "job_not_cancelable",
+              "message": "The job already has a final execution outcome.",
+              "retryable": false,
+              "details": []
+            },
+            "request_id": "req_demo_error_cancel_too_late",
+            "job_id": "job_demo_image_1"
+          }
+        }
+      }
+    },
+    {
+      "id": "error_queue_full",
+      "response": {
+        "status": 429,
+        "headers": {
+          "X-Request-Id": "req_demo_error_queue_full",
+          "Cache-Control": "private, no-store",
+          "Retry-After": "15"
+        },
+        "example": {
+          "value": {
+            "api_version": "v1",
+            "error": {
+              "code": "queue_full",
+              "message": "The account waiting limit is reached.",
+              "retryable": true,
+              "details": [],
+              "retry_after_seconds": 15
+            },
+            "request_id": "req_demo_error_queue_full"
+          }
+        }
+      }
+    },
+    {
+      "id": "error_ledger_busy",
+      "response": {
+        "status": 503,
+        "headers": {
+          "X-Request-Id": "req_demo_error_ledger_busy",
+          "Cache-Control": "private, no-store",
+          "Retry-After": "2"
+        },
+        "example": {
+          "value": {
+            "api_version": "v1",
+            "error": {
+              "code": "ledger_busy",
+              "message": "Admission could not be confirmed; recover using the same request and idempotency key.",
+              "retryable": true,
+              "details": [],
+              "retry_after_seconds": 2
+            },
+            "request_id": "req_demo_error_ledger_busy"
+          }
+        }
+      }
+    },
+    {
+      "id": "error_key_budget",
+      "response": {
+        "status": 402,
+        "headers": {
+          "X-Request-Id": "req_demo_error_key_budget",
+          "Cache-Control": "private, no-store"
+        },
+        "example": {
+          "value": {
+            "api_version": "v1",
+            "error": {
+              "code": "key_budget_exceeded",
+              "message": "This key has insufficient remaining authorized spend.",
+              "retryable": false,
+              "details": []
+            },
+            "request_id": "req_demo_error_key_budget"
+          }
+        }
+      }
+    },
+    {
+      "id": "error_account_restricted",
+      "response": {
+        "status": 403,
+        "headers": {
+          "X-Request-Id": "req_demo_error_account_restricted",
+          "Cache-Control": "private, no-store"
+        },
+        "example": {
+          "value": {
+            "api_version": "v1",
+            "error": {
+              "code": "account_restricted",
+              "message": "New paid requests are disabled for this account.",
+              "retryable": false,
+              "details": []
+            },
+            "request_id": "req_demo_error_account_restricted"
+          }
+        }
+      }
+    },
+    {
+      "id": "job_current_price_accepted",
+      "response": {
+        "status": 202,
+        "headers": {
+          "X-Request-Id": "req_demo_job_image_accepted",
+          "Cache-Control": "private, no-store"
+        },
+        "example": {
+          "value": {
+            "api_version": "v1",
+            "object": "job",
+            "request_id": "req_demo_job_image_accepted",
+            "id": "job_demo_current_price",
+            "account_id": "acct_demo_owner",
+            "model": "demo/image-v1",
+            "model_revision": "rev_demo_image_1",
+            "sku_id": "sku_demo_image_1",
+            "status": "queued",
+            "version": 1,
+            "client_reference_id": "checkout-banner-001",
+            "wait_reason": "account_capacity",
+            "output": {
+              "availability": "not_ready",
+              "assets": []
+            },
+            "error": null,
+            "billing": {
+              "currency": "USD",
+              "quote_id": null,
+              "policy_version": "policy_demo_d0105_1",
+              "quoted_amount": null,
+              "reserved_amount": "0.320000",
+              "charged_amount": "0.000000",
+              "released_amount": "0.000000",
+              "reversed_amount": "0.000000",
+              "state": "reserved",
+              "accepted_max_charge_amount": "0.320000",
+              "pricing_mode": "current"
+            },
+            "reconciliation": {
+              "state": "none",
+              "reason": null,
+              "started_at": null,
+              "resolved_at": null
+            },
+            "created_at": "2026-10-26T18:02:00Z",
+            "updated_at": "2026-10-26T18:02:00Z",
+            "links": {
+              "self": "/v1/jobs/job_demo_current_price",
+              "cancel": "/v1/jobs/job_demo_current_price/cancel"
+            },
+            "acceptance_pricing": {
+              "currency": "USD",
+              "pricing_mode": "current",
+              "authorized_max_charge_amount": "0.500000",
+              "accepted_max_charge_amount": "0.320000",
+              "reserved_amount": "0.320000",
+              "price_version": "price_demo_1",
+              "model_revision": "rev_demo_image_1"
+            },
+            "waiting_expires_at": "2026-10-26T18:15:00Z"
+          }
+        }
+      }
+    },
+    {
+      "id": "job_account_wait_expired",
+      "response": {
+        "status": 200,
+        "headers": {
+          "X-Request-Id": "req_demo_job_image_accepted",
+          "Cache-Control": "private, no-store"
+        },
+        "example": {
+          "value": {
+            "api_version": "v1",
+            "object": "job",
+            "request_id": "req_demo_job_image_accepted",
+            "id": "job_demo_wait_expired",
+            "account_id": "acct_demo_owner",
+            "model": "demo/image-v1",
+            "model_revision": "rev_demo_image_1",
+            "sku_id": "sku_demo_image_1",
+            "status": "failed",
+            "version": 1,
+            "client_reference_id": "checkout-banner-001",
+            "wait_reason": null,
+            "output": {
+              "availability": "not_ready",
+              "assets": []
+            },
+            "error": {
+              "code": "queue_expired",
+              "message": "The account waiting period expired before dispatch.",
+              "retryable": false,
+              "details": []
+            },
+            "billing": {
+              "currency": "USD",
+              "quote_id": null,
+              "policy_version": "policy_demo_d0105_1",
+              "quoted_amount": null,
+              "reserved_amount": "0.000000",
+              "charged_amount": "0.000000",
+              "released_amount": "0.320000",
+              "reversed_amount": "0.000000",
+              "state": "released",
+              "accepted_max_charge_amount": "0.320000",
+              "pricing_mode": "current"
+            },
+            "reconciliation": {
+              "state": "none",
+              "reason": null,
+              "started_at": null,
+              "resolved_at": null
+            },
+            "created_at": "2026-10-26T18:02:00Z",
+            "updated_at": "2026-10-26T18:02:00Z",
+            "links": {
+              "self": "/v1/jobs/job_demo_wait_expired",
+              "cancel": "/v1/jobs/job_demo_wait_expired/cancel"
+            },
+            "acceptance_pricing": {
+              "currency": "USD",
+              "pricing_mode": "current",
+              "authorized_max_charge_amount": "0.500000",
+              "accepted_max_charge_amount": "0.320000",
+              "reserved_amount": "0.320000",
+              "price_version": "price_demo_1",
+              "model_revision": "rev_demo_image_1"
+            },
+            "waiting_expires_at": "2026-10-26T18:15:00Z"
+          }
+        }
+      }
+    },
+    {
+      "id": "input_file_upload_allocated",
+      "response": {
+        "status": 201,
+        "headers": {
+          "X-Request-Id": "req_demo_upload",
+          "Cache-Control": "private, no-store"
+        },
+        "example": {
+          "value": {
+            "api_version": "v1",
+            "object": "input_file_upload",
+            "file_id": "file_demo_upload_1",
+            "status": "awaiting_upload",
+            "upload": {
+              "method": "PUT",
+              "url": "https://uploads.example.invalid/input/file_demo_upload_1?signature=DEMO",
+              "headers": {
+                "Content-Type": "image/png",
+                "If-None-Match": "*"
+              },
+              "expires_at": "2026-10-27T23:55:00Z"
+            },
+            "retention_days_after_upload": 7,
+            "provider_fetch_url_ttl_seconds": 86400
+          }
+        }
+      }
+    },
+    {
+      "id": "model_capabilities_by_id",
+      "response": {
+        "status": 200,
+        "headers": {
+          "X-Request-Id": "req_demo_model_capabilities_by_id",
+          "Cache-Control": "private, no-store"
+        },
+        "example": {
+          "value": {
+            "api_version": "v1",
+            "object": "model_capabilities",
+            "model": {
+              "id": "demo/image-v1",
+              "model_revision": "rev_demo_image_1",
+              "sku_id": "sku_demo_image_1",
+              "media_type": "image",
+              "status": "available",
+              "input_schema": {
+                "type": "object",
+                "properties": {
+                  "prompt": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "size": {
+                    "type": "string",
+                    "enum": [
+                      "1024x1024"
+                    ]
+                  }
+                },
+                "required": [
+                  "prompt",
+                  "size"
+                ],
+                "additionalProperties": false
+              },
+              "output_count": 1,
+              "pricing": {
+                "currency": "USD",
+                "unit": "output",
+                "amount": "0.100000",
+                "price_version": "price_demo_image_1"
+              },
+              "policy_version": "policy_demo_d0105_1"
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "model_capabilities_unknown_model",
+      "response": {
+        "status": 404,
+        "headers": {
+          "X-Request-Id": "req_demo_model_capabilities_unknown_model",
+          "Cache-Control": "private, no-store"
+        },
+        "example": {
+          "value": {
+            "api_version": "v1",
+            "error": {
+              "code": "not_found",
+              "message": "Not found.",
+              "retryable": false,
+              "details": []
+            },
+            "request_id": "req_demo_model_capabilities_unknown_model"
+          }
+        }
+      }
+    }
+  ]
+}

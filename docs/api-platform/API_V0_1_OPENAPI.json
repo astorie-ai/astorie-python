@@ -1,0 +1,152 @@
+{
+  "openapi": "3.1.1",
+  "info": {
+    "title": "Astorie API v0.1 test subset",
+    "version": "0.1.6-draft"
+  },
+  "paths": {
+    "/v1/models": {
+      "get": {
+        "responses": {
+          "200": {},
+          "default": {}
+        }
+      }
+    },
+    "/v1/account": {
+      "get": {
+        "responses": {
+          "200": {},
+          "401": {},
+          "default": {}
+        }
+      }
+    },
+    "/v1/balance": {
+      "get": {
+        "responses": {
+          "200": {},
+          "403": {},
+          "429": {},
+          "default": {}
+        }
+      }
+    },
+    "/v1/ledger": {
+      "get": {
+        "responses": {
+          "200": {},
+          "429": {},
+          "default": {}
+        }
+      }
+    },
+    "/v1/quotes": {
+      "post": {
+        "responses": {
+          "201": {},
+          "400": {},
+          "429": {},
+          "default": {}
+        }
+      }
+    },
+    "/v1/quotes/{quote_id}": {
+      "get": {
+        "responses": {
+          "200": {},
+          "429": {},
+          "default": {}
+        }
+      }
+    },
+    "/v1/jobs": {
+      "post": {
+        "responses": {
+          "202": {},
+          "400": {},
+          "402": {},
+          "403": {},
+          "409": {},
+          "410": {},
+          "429": {},
+          "503": {},
+          "default": {}
+        }
+      },
+      "get": {
+        "responses": {
+          "200": {},
+          "429": {},
+          "default": {}
+        }
+      }
+    },
+    "/v1/jobs/{job_id}": {
+      "get": {
+        "responses": {
+          "200": {},
+          "404": {},
+          "429": {},
+          "default": {}
+        }
+      }
+    },
+    "/v1/jobs/{job_id}/cancel": {
+      "post": {
+        "responses": {
+          "200": {},
+          "202": {},
+          "409": {},
+          "429": {},
+          "default": {}
+        }
+      }
+    },
+    "/v1/jobs/{job_id}/webhook/resend": {
+      "post": {
+        "responses": {
+          "202": {},
+          "404": {},
+          "409": {},
+          "429": {},
+          "default": {}
+        }
+      }
+    },
+    "/v1/capabilities": {
+      "get": {
+        "responses": {
+          "200": {},
+          "default": {}
+        }
+      }
+    },
+    "/v1/files": {
+      "post": {
+        "responses": {
+          "201": {},
+          "default": {}
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "JobFields": {
+        "properties": {
+          "status": {
+            "enum": [
+              "queued",
+              "running",
+              "cancel_requested",
+              "succeeded",
+              "failed",
+              "canceled"
+            ]
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,50 @@
+[build-system]
+requires = ["hatchling>=1.27"]
+build-backend = "hatchling.build"
+
+[project]
+# The distribution name lives here and nowhere else in code (provisional until registry
+# ownership is confirmed). Import name: astorie_client.
+name = "astorie-client"
+dynamic = ["version"]
+description = "Official Python client for the Astorie public API (/v1)"
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+requires-python = ">=3.10"
+dependencies = ["httpx>=0.27,<1"]
+classifiers = [
+  "Development Status :: 4 - Beta",
+  "Intended Audience :: Developers",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3 :: Only",
+  "Programming Language :: Python :: 3.10",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Programming Language :: Python :: 3.13",
+  "Typing :: Typed",
+]
+
+[project.urls]
+Homepage = "https://astorie.ai"
+Repository = "https://github.com/astorie-ai/astorie-python"
+
+[project.optional-dependencies]
+dev = ["pytest>=8", "build>=1.2", "twine>=5", "mypy>=1.11", "standardwebhooks>=1.0"]
+
+[tool.hatch.version]
+path = "src/astorie_client/_version.py"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/astorie_client"]
+
+[tool.hatch.build.targets.sdist]
+# tests/ read ../sdk-fixtures, which only exists in the source repository.
+include = ["src/astorie_client", "README.md", "LICENSE", "CHANGELOG.md"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.mypy]
+strict = true
+files = ["src/astorie_client"]
