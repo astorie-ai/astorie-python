@@ -10,7 +10,7 @@ Official Python client for the Astorie public API (`/v1`). Sync and async, fully
 pip install astorie-client
 ```
 
-Current version: **0.9.0**.
+Latest stable version: **0.9.0**.
 
 **Base URL is required.** There is no default yet: pass `base_url=` or set
 `ASTORIE_BASE_URL=https://astorie.ai/api/gateway` (the client appends `/v1/...`).
