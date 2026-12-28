@@ -1,8 +1,14 @@
 # Changelog
 
-## Unreleased
+## 0.9.1 — 2026-12-28
 
 - The source repository is now https://github.com/astorie-ai/astorie-python.
+- `get_usage(start=, end=)`: charged spend per UTC day, model and API key (`GET /v1/usage`).
+  `UsageReport` and `UsageRow` types.
+- `ModelProvider` type and the optional `providers` list on `Model` and `CatalogModel`.
+- `Quote` and `JobBilling` carry `list_amount` and `discount_percent`: the price before the
+  account's discount, and the discount itself.
+- `Balance.ledger_sequence` is typed as `str`, which is what the API sends.
 
 ## 0.9.0 — 2026-12-16
 

@@ -33,6 +33,7 @@ from astorie_client.types import (
     ModelList,
     Quote,
     Submission,
+    UsageReport,
 )
 
 
@@ -341,6 +342,9 @@ class Astorie:
         self, *, after_seq: Optional[int] = None, through_seq: Optional[int] = None, limit: Optional[int] = None
     ) -> LedgerPage:
         return cast(LedgerPage, self._send(_base.list_ledger(after_seq, through_seq, limit)))
+
+    def get_usage(self, *, start: Optional[str] = None, end: Optional[str] = None) -> UsageReport:
+        return cast(UsageReport, self._send(_base.get_usage(start, end)))
 
     # -- lifecycle ------------------------------------------------------------------------
 

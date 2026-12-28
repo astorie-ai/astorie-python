@@ -59,6 +59,8 @@ def call_args(call: dict[str, Any]) -> tuple[str, tuple[Any, ...], dict[str, Any
         return op, (), {k: call[k] for k in ("limit", "cursor") if k in call}
     if op == "list_ledger":
         return op, (), {k: call[k] for k in ("after_seq", "through_seq", "limit") if k in call}
+    if op == "get_usage":
+        return op, (), {k: call[k] for k in ("start", "end") if k in call}
     if op in ("list_models", "get_account", "get_balance"):
         return op, (), {}
     key = {"idempotency_key": call["idempotency_key"]} if "idempotency_key" in call else {}

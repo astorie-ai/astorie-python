@@ -43,8 +43,11 @@ from astorie_client.types import (
     Model,
     ModelCapabilities,
     ModelList,
+    ModelProvider,
     Quote,
     Submission,
+    UsageReport,
+    UsageRow,
 )
 
 __all__ = [
@@ -87,8 +90,11 @@ __all__ = [
     "Model",
     "ModelCapabilities",
     "ModelList",
+    "ModelProvider",
     "Quote",
     "Submission",
+    "UsageReport",
+    "UsageRow",
     "TERMINAL_STATUSES",
     "__version__",
 ]

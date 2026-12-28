@@ -28,7 +28,7 @@ Each case makes one SDK call against a scripted transport:
   "client": { "max_retries": 3 },              // optional; runners use zero backoff
   "call": { "op": "submit", "model": "...", "input": {}, "max_charge_amount": "0.500000" },
   // op: list_models | get_model | quote | get_quote | submit | get_job | list_jobs | cancel |
-  //     wait | run | get_account | get_balance | list_ledger  (args use the wire's snake_case)
+  //     wait | run | get_account | get_balance | list_ledger | get_usage  (args use the wire's snake_case)
   "responses": [                                // one per HTTP request, in order
     { "example": "error_queue_full" },          // status, headers and body of a contract example
     { "example": "job_running", "status": 200, "headers": {}, "patch": { "version": 3 } },

@@ -41,6 +41,15 @@
         }
       }
     },
+    "/v1/usage": {
+      "get": {
+        "responses": {
+          "200": {},
+          "429": {},
+          "default": {}
+        }
+      }
+    },
     "/v1/quotes": {
       "post": {
         "responses": {

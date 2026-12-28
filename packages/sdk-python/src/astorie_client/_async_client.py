@@ -34,6 +34,7 @@ from astorie_client.types import (
     ModelList,
     Quote,
     Submission,
+    UsageReport,
 )
 
 
@@ -293,6 +294,9 @@ class AsyncAstorie:
         self, *, after_seq: Optional[int] = None, through_seq: Optional[int] = None, limit: Optional[int] = None
     ) -> LedgerPage:
         return cast(LedgerPage, await self._send(_base.list_ledger(after_seq, through_seq, limit)))
+
+    async def get_usage(self, *, start: Optional[str] = None, end: Optional[str] = None) -> UsageReport:
+        return cast(UsageReport, await self._send(_base.get_usage(start, end)))
 
     async def aclose(self) -> None:
         if self._owns_http:

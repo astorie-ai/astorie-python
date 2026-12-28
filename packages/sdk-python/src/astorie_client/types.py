@@ -8,7 +8,7 @@ exact six-decimal string such as ``"0.100000"``; never convert it to ``float``.
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Any, Optional, TypedDict
+from typing import Any, Optional, TypedDict, Union
 
 
 class ErrorDetail(TypedDict, total=False):
@@ -45,6 +45,8 @@ class JobBilling(TypedDict, total=False):
     state: str  # reserved | settling | settled | released | disputed | reversed
     pricing_mode: str
     quote_id: Optional[str]
+    list_amount: str  # price before the account discount
+    discount_percent: float  # account discount in percent; 0 when there is none
     quoted_amount: Optional[str]
     accepted_max_charge_amount: str
     reserved_amount: str
@@ -92,6 +94,23 @@ class JobList(TypedDict, total=False):
     has_more: bool
 
 
+class ModelProvider(TypedDict, total=False):
+    """One company that can run a model, from its own published terms."""
+
+    name: str
+    legal_name: Optional[str]
+    reseller: bool
+    upstream_company: Optional[str]
+    region: str
+    storage_region: str
+    input_retention_days: Union[int, str]
+    output_retention_days: Union[int, str]
+    used_for_training: str
+    note: Optional[str]
+    source_urls: list[str]
+    checked_on: str
+
+
 class Model(TypedDict, total=False):
     """The ``model`` of ``get_model()``: the pinned capability contract."""
 
@@ -104,6 +123,7 @@ class Model(TypedDict, total=False):
     output_count: int
     pricing: dict[str, Any]
     policy_version: str
+    providers: list[ModelProvider]
 
 
 class CatalogModel(TypedDict, total=False):
@@ -118,6 +138,7 @@ class CatalogModel(TypedDict, total=False):
     input_schema: Optional[dict[str, Any]]
     output_schema: Optional[dict[str, Any]]
     price: Optional[dict[str, Any]]  # {currency, amount, unit}; None when not offered
+    providers: list[ModelProvider]
 
 
 class ModelList(TypedDict, total=False):
@@ -142,6 +163,8 @@ class Quote(TypedDict, total=False):
     status: str
     model: str
     currency: str
+    list_amount: str  # price before the account discount
+    discount_percent: float  # account discount in percent; 0 when there is none
     quoted_amount: str
     max_charge_amount: str
     expires_at: str
@@ -159,7 +182,7 @@ class Balance(TypedDict, total=False):
     frozen_amount: str
     debt_amount: str
     funding_breakdown: list[dict[str, Any]]
-    ledger_sequence: int
+    ledger_sequence: str
     as_of: str
 
 
@@ -178,6 +201,30 @@ class LedgerPage(TypedDict, total=False):
     snapshot_seq: int
     next_after_seq: int
     has_more: bool
+
+
+class UsageRow(TypedDict, total=False):
+    date: str
+    model: str
+    api_key_id: str
+    api_key_name: str
+    api_key_last_four: str
+    api_key_revoked: bool
+    jobs: int
+    spend: str
+
+
+class UsageReport(TypedDict, total=False):
+    api_version: str
+    object: str
+    account_id: str
+    start: str
+    end: str
+    currency: str
+    snapshot_seq: int
+    total_spend: str
+    total_jobs: int
+    data: list[UsageRow]
 
 
 class FileUploadTarget(TypedDict, total=False):

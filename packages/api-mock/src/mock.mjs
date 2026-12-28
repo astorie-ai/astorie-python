@@ -391,6 +391,8 @@ export function createMock(options = {}) {
         currency: 'USD',
         quote_id: job.quote?.id ?? null,
         policy_version: job.model.policy_version,
+        list_amount: fmt(job.accepted),
+        discount_percent: 0,
         quoted_amount: job.quote ? job.quote.quoted_amount : null,
         reserved_amount: fmt(job.billing.reserved),
         charged_amount: fmt(job.billing.charged),
@@ -470,6 +472,8 @@ export function createMock(options = {}) {
       input_sha256: sha256(canonical(body.input)),
       asset_ids: [],
       currency: 'USD',
+      list_amount: fmt(amount),
+      discount_percent: 0,
       quoted_amount: fmt(amount),
       max_charge_amount: fmt(amount),
       unit: model.pricing.unit,
@@ -525,7 +529,7 @@ export function createMock(options = {}) {
       throw new ApiError(429, 'queue_full', 'The account waiting limit is reached.', { retryable: true, retryAfterSeconds: cfg.retryAfterSeconds });
     }
     if (available() < price) {
-      throw new ApiError(402, 'insufficient_funds', 'Available API wallet funds are below the required pre-debit.', { details: [{ field: 'max_charge_amount', reason: 'insufficient_available_balance' }] });
+      throw new ApiError(402, 'insufficient_funds', 'The balance is too low for this job. Add money in the console under Billing, then send the job again.', { details: [{ field: 'max_charge_amount', reason: 'insufficient_available_balance' }] });
     }
 
     const t = now();
@@ -663,6 +667,59 @@ export function createMock(options = {}) {
       snapshot_seq: through,
       next_after_seq: data.length ? data[data.length - 1].sequence : after,
       has_more: entries.length > data.length,
+    };
+  }
+
+  function usageReport(query) {
+    const DAY = 86_400_000;
+    const day = (ms) => iso(ms).slice(0, 10);
+    const bad = (field, reason) => new ApiError(400, 'invalid_request', 'The request is invalid.', { details: [{ field, reason }] });
+    for (const name of query.keys()) {
+      if (name !== 'start' && name !== 'end') throw bad(name, 'unsupported_parameter');
+      if (query.getAll(name).length > 1) throw bad(name, 'repeated_parameter');
+    }
+    const read = (name, fallback) => {
+      const raw = query.get(name);
+      if (raw === null) return fallback;
+      const ms = /^\d{4}-\d{2}-\d{2}$/.test(raw) ? Date.parse(`${raw}T00:00:00Z`) : NaN;
+      if (Number.isNaN(ms) || day(ms) !== raw) throw bad(name, 'invalid');
+      return ms;
+    };
+    const tomorrow = Date.parse(`${day(now())}T00:00:00Z`) + DAY;
+    const end = read('end', tomorrow);
+    const start = read('start', end - 30 * DAY);
+    if (start >= end || start >= tomorrow) throw bad('start', 'out_of_range');
+    if (end - start > 92 * DAY) throw bad('end', 'out_of_range');
+    const rows = new Map();
+    for (const entry of state.ledger) {
+      const at = Date.parse(entry.created_at);
+      if (entry.kind !== 'capture' || at < start || at >= end) continue;
+      const date = day(at);
+      const model = state.jobs.get(entry.job_id).model.id;
+      const row = rows.get(`${date} ${model}`) ?? { date, model, jobs: 0, spend: 0 };
+      rows.set(`${date} ${model}`, { ...row, jobs: row.jobs + 1, spend: row.spend + toMicros(entry.amount) });
+    }
+    const data = [...rows.entries()].sort(([a], [b]) => (a < b ? -1 : 1)).map(([, row]) => row);
+    return {
+      api_version: 'v1',
+      object: 'usage_report',
+      account_id: state.account.id,
+      start: day(start),
+      end: day(end),
+      currency: 'USD',
+      snapshot_seq: state.seq,
+      total_spend: fmt(data.reduce((sum, row) => sum + row.spend, 0)),
+      total_jobs: data.reduce((sum, row) => sum + row.jobs, 0),
+      data: data.map(({ date, model, jobs, spend }) => ({
+        date,
+        model,
+        api_key_id: 'key_mock_1',
+        api_key_name: 'mock',
+        api_key_last_four: cfg.apiKey.slice(-4),
+        api_key_revoked: false,
+        jobs,
+        spend: fmt(spend),
+      })),
     };
   }
 
@@ -808,6 +865,7 @@ export function createMock(options = {}) {
     if (method === 'GET' && path === '/v1/account') return { status: 200, body: account() };
     if (method === 'GET' && path === '/v1/balance') return { status: 200, body: balance() };
     if (method === 'GET' && path === '/v1/ledger') return { status: 200, body: ledgerPage(url.searchParams) };
+    if (method === 'GET' && path === '/v1/usage') return { status: 200, body: usageReport(url.searchParams), withRequestId: true };
     if (method === 'POST' && path === '/v1/files') return createFile(parseBody(req), headers, baseUrl);
     if (method === 'POST' && path === '/v1/quotes') return createQuote(parseBody(req));
     const quoteMatch = path.match(/^\/v1\/quotes\/([\w-]+)$/);
@@ -877,7 +935,7 @@ export function createMock(options = {}) {
     if (result.raw) {
       return { status: result.status, headers: { ...headers, 'Content-Type': result.contentType }, body: result.raw };
     }
-    // Contract: errors, single-job bodies (JobResponse/JobCancelAccepted) and the model list carry request_id.
+    // Contract: errors, single-job bodies (JobResponse/JobCancelAccepted), the model list and the usage report carry request_id.
     const withId = result.isError || result.withRequestId || result.body?.object === 'job';
     const body = withId ? { ...result.body, request_id: requestId } : result.body;
     if (result.retryAfterSeconds !== undefined) headers['Retry-After'] = String(result.retryAfterSeconds);

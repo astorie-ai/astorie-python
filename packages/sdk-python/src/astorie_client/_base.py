@@ -219,6 +219,10 @@ def list_ledger(after_seq: Optional[int], through_seq: Optional[int], limit: Opt
     return Request("GET", "/v1/ledger", params=query(after_seq=after_seq, through_seq=through_seq, limit=limit))
 
 
+def get_usage(start: Optional[str], end: Optional[str]) -> Request:
+    return Request("GET", "/v1/usage", params=query(start=start, end=end))
+
+
 # -- responses ------------------------------------------------------------------------------
 
 
