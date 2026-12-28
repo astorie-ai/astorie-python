@@ -10,7 +10,7 @@ Official Python client for the Astorie public API (`/v1`). Sync and async, fully
 pip install astorie-client
 ```
 
-Latest stable version: **0.9.0**.
+Current version: **0.9.1**.
 
 **Base URL is required.** There is no default yet: pass `base_url=` or set
 `ASTORIE_BASE_URL=https://astorie.ai/api/gateway` (the client appends `/v1/...`).
@@ -23,7 +23,7 @@ Before you start: there is no starter credit. In the Astorie Gateway console, to
 Billing and create an API key with the `jobs:create` and `jobs:read` scopes.
 
 ```bash
-pip install astorie-client==0.9.0
+pip install astorie-client==0.9.1
 export ASTORIE_API_KEY=ast_gw_... ASTORIE_BASE_URL=https://astorie.ai/api/gateway
 ```
 
@@ -33,8 +33,8 @@ from astorie_client import Astorie
 client = Astorie()  # reads ASTORIE_API_KEY and ASTORIE_BASE_URL
 
 result = client.run(
-    "blackforestlabs/flux-3-image",
-    {"prompt": "A red chair on a white background", "resolution": "1k"},
+    "google/nano-banana-2",
+    {"prompt": "A red chair on a white background", "aspect_ratio": "1:1", "resolution": "1K", "output_format": "png"},
     max_charge_amount="0.100000",  # your spending ceiling, a decimal string
 )
 job = result.job
@@ -53,17 +53,22 @@ Use it from server code only; never ship an API key to a browser.
 
 | Method | `/v1` call |
 |---|---|
-| `list_models()` / `get_model(model)` | `GET /v1/models`, `GET /v1/capabilities?model=<model ID>` (the exact ID from `list_models()`, e.g. `blackforestlabs/flux-3-image`) |
+| `list_models()` / `get_model(model)` | `GET /v1/models`, `GET /v1/capabilities?model=<model ID>` (the exact ID from `list_models()`, e.g. `google/nano-banana-2`) |
 | `quote(model, input)` / `get_quote(id)` | `POST /v1/quotes` (optional price preview), `GET /v1/quotes/{id}` |
-| `submit(model, input, max_charge_amount=..., idempotency_key=..., quote_id=..., client_reference_id=...)` | `POST /v1/jobs` → `Submission(job, idempotency_key, replayed)` |
+| `submit(model, input, max_charge_amount=..., idempotency_key=..., quote_id=..., client_reference_id=..., webhook_url=...)` | `POST /v1/jobs` → `Submission(job, idempotency_key, replayed)` |
 | `get_job(id)` / `list_jobs(limit=, cursor=)` | `GET /v1/jobs/{id}`, `GET /v1/jobs` |
 | `cancel(id)` | `POST /v1/jobs/{id}/cancel` → the job |
 | `wait(id, timeout=, poll_interval=)` | polls `get_job` until `succeeded` / `failed` / `canceled` |
 | `run(model, input, ...)` | `submit` then `wait`, same job and key |
 | `get_account()` / `get_balance()` / `list_ledger(after_seq=, limit=)` | account reads |
+| `get_usage(start=, end=)` | charged spend per UTC day, model and API key (`YYYY-MM-DD`, `end` not included). **From 0.9.1** |
 | `upload_file(path_or_bytes, mime_type=..., filename=..., idempotency_key=...)` | `POST /v1/files`, then PUT the bytes to storage → `FileAllocation(file, idempotency_key, replayed)` |
 | `create_file(filename, mime_type, size_bytes, idempotency_key=...)` | `POST /v1/files` only (allocation; you PUT the bytes yourself) |
 | `download_asset(asset_or_url, path=...)` | GET a result asset's `url` → `bytes` (also written to `path` when given) |
+
+`get_balance()`, `list_ledger()` and `get_usage()` need a key with the `wallet:read` scope. A console
+key has it only if an owner turned on **May read balance and usage** when creating it. Any other key
+gets `403 scope_denied`. You can also open Billing in the console.
 
 ## Input files
 
@@ -72,8 +77,14 @@ Inputs that take media accept either a public `https` URL or a `file_id` you upl
 ```python
 uploaded = client.upload_file("chair.png", mime_type="image/png")  # mime_type is sent as given
 client.run(
-    "blackforestlabs/flux-3-image",
-    {"prompt": "The same chair in blue", "resolution": "1k", "images": [{"file_id": uploaded.file["file_id"]}]},
+    "google/nano-banana-2",
+    {
+        "prompt": "The same chair in blue",
+        "aspect_ratio": "auto",
+        "resolution": "1K",
+        "output_format": "png",
+        "images": [{"file_id": uploaded.file["file_id"]}],
+    },
     max_charge_amount="0.100000",
 )
 ```
@@ -93,7 +104,7 @@ Each finished job lists its outputs in `job["output"]["assets"]`, each with a `u
 sent to the asset host:
 
 ```python
-job = client.run("blackforestlabs/flux-3-image", inputs, max_charge_amount="0.100000").job
+job = client.get_job("job_...")
 client.download_asset(job["output"]["assets"][0], path="result.png")
 ```
 
@@ -160,9 +171,11 @@ event = verify_webhook(raw_body, request.headers, os.environ["ASTORIE_WEBHOOK_SE
 It checks the HMAC-SHA256 signature in constant time, rejects timestamps more than
 `tolerance_seconds` (default 300) away, and raises `WebhookVerificationError` otherwise. During a
 secret rotation pass both secrets as a list. Delivery is at least once: dedupe on the
-`webhook-id` header, and call `get_job()` for fresh state since asset URLs in the body may expire.
+`webhook-id` header. Retries send the same body, so an old event can be out of date, for example
+about billing. Read the job again with `get_job()`: the higher `version` is newer. Download files you
+want to keep.
 
-If `5xx` or retryable errors persist, check [status.astorie.ai](https://status.astorie.ai) for a
+If `5xx` or retryable errors persist, check the [status page](https://astorie.instatus.com) for a
 known incident before retrying further.
 
 ## Configuration

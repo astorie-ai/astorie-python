@@ -217,6 +217,21 @@
       }
     },
     {
+      "id": "submit_account_budget_exceeded_is_payment_required",
+      "covers": "the account's monthly budget is a 402 that is not retried",
+      "call": {
+        "op": "submit",
+        "model": "demo/image-v1",
+        "input": { "prompt": "A red chair on a white background", "size": "1024x1024" },
+        "max_charge_amount": "0.500000"
+      },
+      "responses": [{ "example": "error_account_budget" }],
+      "expect": {
+        "requests": ["POST /v1/jobs"],
+        "error": { "type": "PaymentRequiredError", "status": 402, "code": "account_budget_exceeded" }
+      }
+    },
+    {
       "id": "unauthorized_is_not_retried",
       "covers": "no retry on auth",
       "call": { "op": "get_account" },
@@ -370,6 +385,87 @@
       }
     },
     {
+      "id": "list_models_passes_unknown_fields_through",
+      "covers": "forward compatibility: a released client keeps working when the list, a model or a provider gains a field",
+      "call": { "op": "list_models" },
+      "responses": [
+        {
+          "status": 200,
+          "body": {
+            "api_version": "v1",
+            "object": "list",
+            "some_future_field": { "kept": true },
+            "data": [
+              {
+                "id": "demo/image-v1",
+                "some_future_field": { "kept": true },
+                "providers": [{ "name": "Provider A", "some_future_field": { "kept": true } }]
+              },
+              { "id": "demo/video-v1", "providers": [] }
+            ]
+          }
+        }
+      ],
+      "expect": {
+        "requests": ["GET /v1/models"],
+        "result": {
+          "some_future_field": { "kept": true },
+          "data": [
+            {
+              "id": "demo/image-v1",
+              "some_future_field": { "kept": true },
+              "providers": [{ "name": "Provider A", "some_future_field": { "kept": true } }]
+            },
+            { "id": "demo/video-v1", "providers": [] }
+          ]
+        }
+      }
+    },
+    {
+      "id": "get_model_passes_unknown_fields_through",
+      "covers": "forward compatibility: an unknown field on the model is kept",
+      "call": { "op": "get_model", "model": "demo/image-v1" },
+      "responses": [
+        {
+          "status": 200,
+          "body": {
+            "api_version": "v1",
+            "object": "model_capabilities",
+            "model": { "id": "demo/image-v1", "some_future_field": { "kept": true } }
+          }
+        }
+      ],
+      "expect": {
+        "requests": ["GET /v1/capabilities"],
+        "result": { "model": { "id": "demo/image-v1", "some_future_field": { "kept": true } } }
+      }
+    },
+    {
+      "id": "quote_passes_unknown_fields_through",
+      "covers": "forward compatibility: an unknown field on the quote is kept",
+      "call": { "op": "quote", "model": "demo/image-v1", "input": { "prompt": "A red chair" } },
+      "responses": [{ "example": "quote_image", "patch": { "some_future_field": { "kept": true } } }],
+      "expect": {
+        "requests": ["POST /v1/quotes"],
+        "result": { "object": "quote", "some_future_field": { "kept": true } }
+      }
+    },
+    {
+      "id": "submit_passes_unknown_fields_through",
+      "covers": "forward compatibility: an unknown field on a submitted job is kept, and the job is not sent twice",
+      "call": {
+        "op": "submit",
+        "model": "demo/image-v1",
+        "input": { "prompt": "A red chair" },
+        "max_charge_amount": "0.500000"
+      },
+      "responses": [{ "example": "job_current_price_accepted", "patch": { "some_future_field": { "kept": true } } }],
+      "expect": {
+        "requests": ["POST /v1/jobs"],
+        "result": { "job": { "status": "queued", "some_future_field": { "kept": true } } }
+      }
+    },
+    {
       "id": "get_model_sends_the_exact_id_as_the_model_query_parameter",
       "covers": "capabilities by the exact model ID (slash included) in ?model=, never a derived slug or a path segment",
       "call": { "op": "get_model", "model": "demo/image-v1" },
@@ -388,6 +484,16 @@
       "expect": {
         "requests": ["GET /v1/capabilities"],
         "query": { "model": "vendor/model v2+beta&x=1#c%41" }
+      }
+    },
+    {
+      "id": "get_model_optional_provider_list_passes_through",
+      "covers": "the optional providers list, with unknown values kept as they are; every other get_model case leaves it out",
+      "call": { "op": "get_model", "model": "demo/image-v1" },
+      "responses": [{ "status": 200, "body": { "api_version": "v1", "object": "model_capabilities", "model": { "id": "demo/image-v1", "providers": [{ "name": "Provider A", "legal_name": null, "region": "unknown", "input_retention_days": "unknown", "output_retention_days": 7, "used_for_training": "unknown", "checked_on": "2026-12-24" }] } } }],
+      "expect": {
+        "requests": ["GET /v1/capabilities"],
+        "result": { "model": { "id": "demo/image-v1", "providers": [{ "name": "Provider A", "legal_name": null, "region": "unknown", "input_retention_days": "unknown", "output_retention_days": 7, "used_for_training": "unknown" }] } }
       }
     },
     {
@@ -454,6 +560,17 @@
       "call": { "op": "get_balance" },
       "responses": [{ "example": "balance_funded" }],
       "expect": { "requests": ["GET /v1/balance"], "result": { "available_amount": "5.000000" } }
+    },
+    {
+      "id": "get_usage",
+      "covers": "account reads",
+      "call": { "op": "get_usage", "start": "2026-10-27", "end": "2026-10-29" },
+      "responses": [{ "example": "usage_two_days" }],
+      "expect": {
+        "requests": ["GET /v1/usage"],
+        "query": { "start": "2026-10-27", "end": "2026-10-29" },
+        "result": { "object": "usage_report", "total_spend": "0.900000", "total_jobs": 3 }
+      }
     },
     {
       "id": "wait_polls_until_succeeded",

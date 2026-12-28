@@ -131,6 +131,7 @@ ENDPOINTS: list[tuple[str, Callable[[], Any]]] = [
     ("capabilities (get_model)", lambda: client.get_model(IMAGE_MODEL)),
     ("job list (list_jobs)", lambda: client.list_jobs(limit=1)),
     ("ledger (list_ledger)", lambda: client.list_ledger(limit=1)),
+    ("usage (get_usage)", lambda: client.get_usage()),
 ]
 for name, call in ENDPOINTS:
 

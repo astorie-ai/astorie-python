@@ -212,6 +212,8 @@ function createQuote(res, body) {
     model: model.id,
     model_revision: model.model_revision,
     sku_id: model.sku_id,
+    list_amount: model.pricing.amount,
+    discount_percent: 0,
     quoted_amount: model.pricing.amount,
     max_charge_amount: model.pricing.amount,
     price_version: model.pricing.price_version,
@@ -265,7 +267,7 @@ function submitJob(req, res, body) {
     }
   }
   if (wallet.available < price) {
-    return fail(res, 402, "insufficient_funds", "Available API wallet funds are below the required pre-debit.");
+    return fail(res, 402, "insufficient_funds", "The balance is too low for this job. Add money in the console under Billing, then send the job again.");
   }
 
   wallet.available -= price;
@@ -286,6 +288,8 @@ function submitJob(req, res, body) {
     billing: {
       currency: "USD",
       quote_id: quoteId,
+      list_amount: usd(price),
+      discount_percent: 0,
       quoted_amount: quoteId ? usd(price) : null,
       pricing_mode: quoteId ? "quoted" : "current",
       accepted_max_charge_amount: usd(price),
@@ -364,6 +368,7 @@ const server = createServer(async (req, res) => {
   if (req.method === "GET" && path === "/v1/account") return send(res, 200, template("account_enabled"));
   if (req.method === "GET" && path === "/v1/balance") return send(res, 200, balance());
   if (req.method === "GET" && path === "/v1/ledger") return send(res, 200, template("ledger_funding_and_reservation"));
+  if (req.method === "GET" && path === "/v1/usage") return send(res, 200, template("usage_two_days"));
   if (req.method === "POST" && path === "/v1/quotes") return createQuote(res, body);
   match = path.match(/^\/v1\/quotes\/([^/]+)$/);
   if (req.method === "GET" && match) {

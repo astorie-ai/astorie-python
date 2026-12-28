@@ -232,6 +232,8 @@
             "input_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
             "asset_ids": [],
             "currency": "USD",
+            "list_amount": "0.100000",
+            "discount_percent": 0,
             "quoted_amount": "0.100000",
             "max_charge_amount": "0.100000",
             "unit": "output",
@@ -277,6 +279,8 @@
               "currency": "USD",
               "quote_id": "quo_demo_image_1",
               "policy_version": "policy_demo_d0105_1",
+              "list_amount": "0.100000",
+              "discount_percent": 0,
               "quoted_amount": "0.100000",
               "reserved_amount": "0.100000",
               "charged_amount": "0.000000",
@@ -350,6 +354,8 @@
               "currency": "USD",
               "quote_id": "quo_demo_image_1",
               "policy_version": "policy_demo_d0105_1",
+              "list_amount": "0.100000",
+              "discount_percent": 0,
               "quoted_amount": "0.100000",
               "reserved_amount": "0.000000",
               "charged_amount": "0.100000",
@@ -417,6 +423,8 @@
               "currency": "USD",
               "quote_id": "quo_demo_image_1",
               "policy_version": "policy_demo_d0105_1",
+              "list_amount": "0.100000",
+              "discount_percent": 0,
               "quoted_amount": "0.100000",
               "reserved_amount": "0.100000",
               "charged_amount": "0.000000",
@@ -473,6 +481,8 @@
             "input_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
             "asset_ids": [],
             "currency": "USD",
+            "list_amount": "0.100000",
+            "discount_percent": 0,
             "quoted_amount": "0.100000",
             "max_charge_amount": "0.100000",
             "unit": "output",
@@ -580,6 +590,8 @@
               "currency": "USD",
               "quote_id": "quo_demo_image_1",
               "policy_version": "policy_demo_d0105_1",
+              "list_amount": "0.100000",
+              "discount_percent": 0,
               "quoted_amount": "0.100000",
               "reserved_amount": "0.100000",
               "charged_amount": "0.000000",
@@ -651,6 +663,8 @@
               "currency": "USD",
               "quote_id": "quo_demo_image_1",
               "policy_version": "policy_demo_d0105_1",
+              "list_amount": "0.100000",
+              "discount_percent": 0,
               "quoted_amount": "0.100000",
               "reserved_amount": "0.000000",
               "charged_amount": "0.000000",
@@ -718,6 +732,8 @@
               "currency": "USD",
               "quote_id": "quo_demo_image_1",
               "policy_version": "policy_demo_d0105_1",
+              "list_amount": "0.100000",
+              "discount_percent": 0,
               "quoted_amount": "0.100000",
               "reserved_amount": "0.100000",
               "charged_amount": "0.000000",
@@ -784,6 +800,8 @@
               "currency": "USD",
               "quote_id": "quo_demo_image_1",
               "policy_version": "policy_demo_d0105_1",
+              "list_amount": "0.100000",
+              "discount_percent": 0,
               "quoted_amount": "0.100000",
               "reserved_amount": "0.000000",
               "charged_amount": "0.000000",
@@ -850,6 +868,8 @@
               "currency": "USD",
               "quote_id": "quo_demo_image_1",
               "policy_version": "policy_demo_d0105_1",
+              "list_amount": "0.100000",
+              "discount_percent": 0,
               "quoted_amount": "0.100000",
               "reserved_amount": "0.000000",
               "charged_amount": "0.000000",
@@ -926,6 +946,8 @@
                   "currency": "USD",
                   "quote_id": "quo_demo_image_1",
                   "policy_version": "policy_demo_d0105_1",
+                  "list_amount": "0.100000",
+                  "discount_percent": 0,
                   "quoted_amount": "0.100000",
                   "reserved_amount": "0.000000",
                   "charged_amount": "0.100000",
@@ -1049,7 +1071,7 @@
             "api_version": "v1",
             "error": {
               "code": "insufficient_funds",
-              "message": "Available API wallet funds are below the required pre-debit.",
+              "message": "The balance is too low for this job. Add money in the console under Billing, then send the job again.",
               "retryable": false,
               "details": [
                 {
@@ -1201,6 +1223,34 @@
       }
     },
     {
+      "id": "error_account_budget",
+      "response": {
+        "status": 402,
+        "headers": {
+          "X-Request-Id": "req_demo_error_account_budget",
+          "Cache-Control": "private, no-store"
+        },
+        "example": {
+          "value": {
+            "api_version": "v1",
+            "error": {
+              "code": "account_budget_exceeded",
+              "message": "The request would pass the account's monthly budget.",
+              "retryable": false,
+              "details": [
+                {
+                  "field": "max_charge_amount",
+                  "reason": "account_budget_exceeded",
+                  "message": "Budget $50.00, used and held $49.20, this request $1.10. An owner or billing member of the account can raise the budget in the console. It starts again on the 1st (UTC)."
+                }
+              ]
+            },
+            "request_id": "req_demo_error_account_budget"
+          }
+        }
+      }
+    },
+    {
       "id": "error_account_restricted",
       "response": {
         "status": 403,
@@ -1253,6 +1303,8 @@
               "currency": "USD",
               "quote_id": null,
               "policy_version": "policy_demo_d0105_1",
+              "list_amount": "0.320000",
+              "discount_percent": 0,
               "quoted_amount": null,
               "reserved_amount": "0.320000",
               "charged_amount": "0.000000",
@@ -1324,6 +1376,8 @@
               "currency": "USD",
               "quote_id": null,
               "policy_version": "policy_demo_d0105_1",
+              "list_amount": "0.320000",
+              "discount_percent": 0,
               "quoted_amount": null,
               "reserved_amount": "0.000000",
               "charged_amount": "0.000000",
@@ -1457,6 +1511,52 @@
               "details": []
             },
             "request_id": "req_demo_model_capabilities_unknown_model"
+          }
+        }
+      }
+    },
+    {
+      "id": "usage_two_days",
+      "response": {
+        "status": 200,
+        "headers": {
+          "X-Request-Id": "req_demo_usage_two_days",
+          "Cache-Control": "private, no-store"
+        },
+        "example": {
+          "value": {
+            "api_version": "v1",
+            "object": "usage_report",
+            "account_id": "acct_demo_owner",
+            "start": "2026-10-27",
+            "end": "2026-10-29",
+            "currency": "USD",
+            "snapshot_seq": 6,
+            "total_spend": "0.900000",
+            "total_jobs": 3,
+            "data": [
+              {
+                "date": "2026-10-27",
+                "model": "demo/image-v1",
+                "api_key_id": "key_demo_1",
+                "api_key_name": "production",
+                "api_key_last_four": "a1b2",
+                "api_key_revoked": false,
+                "jobs": 2,
+                "spend": "0.400000"
+              },
+              {
+                "date": "2026-10-28",
+                "model": "demo/video-v1",
+                "api_key_id": "key_demo_2",
+                "api_key_name": "staging",
+                "api_key_last_four": "c3d4",
+                "api_key_revoked": false,
+                "jobs": 1,
+                "spend": "0.500000"
+              }
+            ],
+            "request_id": "req_demo_usage_two_days"
           }
         }
       }
